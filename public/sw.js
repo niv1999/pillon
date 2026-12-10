@@ -1,10 +1,10 @@
 import { localDoses } from './schedule.js';
 import { readState } from './storage.js';
 
-const cacheName = 'pillon-shell-v5';
+const cacheName = 'pillon-shell-v6';
 const shell = [
     './', './pillon.css', './app.js', './views.js', './schedule.js', './storage.js', './manifest.webmanifest',
-    './assets/icons/icon-180.png', './assets/icons/icon-192.png', './assets/icons/icon-512.png', './assets/icons/brand-mark.png',
+    './assets/icons/icon-180.png?v=2', './assets/icons/icon-192.png?v=2', './assets/icons/icon-512.png?v=2', './assets/icons/brand-mark.png?v=2',
     './assets/pills/palette.json',
 ];
 const root = new URL(self.registration.scope);
@@ -66,7 +66,7 @@ self.addEventListener('push', event => {
         } catch { /* Keep the generic text if local data is temporarily unavailable. */ }
         await self.registration.showNotification(title, {
             body, lang: 'en-US', dir: 'auto', tag: proposal?.tag,
-            icon: new URL('./assets/icons/icon-192.png', root).href,
+            icon: new URL('./assets/icons/icon-192.png?v=2', root).href,
             navigate: url.href, data: { url: url.href },
         });
     })());
