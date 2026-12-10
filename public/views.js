@@ -60,6 +60,7 @@ const allTaken = (taken, total) => taken > 0 && taken === total;
 const progress = (taken, total) => `<div aria-hidden="true" class="progress ${allTaken(taken, total) ? 'full' : ''}">
     <span style="width:${progressWidth(taken, total)}"></span></div>`;
 const countTaken = (doses, model) => doses.filter(dose => model.records[dose.id]?.taken).length;
+const happiness = (taken, total) => total ? Math.round(10 * taken / total) : 0;
 const doseStatus = (done, canChange) => done ? 'Taken' : canChange ? 'Mark as taken' : 'Scheduled';
 const countLabel = (taken, total) => `${taken} of ${total}`;
 const dayRatio = (taken, total) => total ? taken + '/' + total : '—';
@@ -101,7 +102,8 @@ export function todayView(palette, state, syncStatus, today) {
     return head('Today', dateLabel(today, formats.full), add()) +
         `<section class="hero" aria-label="Today's progress"><div class="hero-meta">
         <h2 class="hero-title">Today's doses</h2><p class="hero-count" data-dose-count>${countLabel(taken, doses.length)}</p>
-        ${progress(taken, doses.length)}</div>${pill(palette, firstLook, 'hero-image')}</section>` +
+        ${progress(taken, doses.length)}</div><pillon-progress-pill class="hero-image" aria-hidden="true" data-happiness="${happiness(taken, doses.length)}">
+        ${pill(palette)}</pillon-progress-pill></section>` +
         `<p class="section notice" data-sync-notice ${syncStatus.error ? '' : 'hidden'}>${esc(syncStatus.error ?? '')}</p>
         <div data-dose-list>${doses.length ? doseList(palette, state, doses, true) : `<section class="section">${emptyCard(palette, 'No doses today', true)}</section>`}</div>`;
 }
@@ -152,7 +154,10 @@ export function updateDoseCheck(screen, palette, state, id, view, displayedDay) 
     const counter = screen.querySelector('[data-dose-count]');
     counter.textContent = countLabel(taken, total);
     counter.hidden = view === 'week' && total === 0;
-    if (view === 'today') updateProgress(screen.querySelector('.hero .progress'), taken, total);
+    if (view === 'today') {
+        updateProgress(screen.querySelector('.hero .progress'), taken, total);
+        screen.querySelector('pillon-progress-pill').dataset.happiness = happiness(taken, total);
+    }
 
     const row = screen.querySelector(`.dose[data-id="${id}"]`);
     if (!row) return;

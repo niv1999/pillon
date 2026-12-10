@@ -1,9 +1,9 @@
 import { localDoses } from './schedule.js';
 import { readState } from './storage.js';
 
-const cacheName = 'pillon-shell-v8';
+const cacheName = 'pillon-shell-v9';
 const shell = [
-    './', './pillon.css', './app.js', './views.js', './schedule.js', './storage.js', './manifest.webmanifest',
+    './', './pillon.css', './app.js', './views.js', './schedule.js', './storage.js', './mascot.js', './manifest.webmanifest',
     './assets/icons/icon-180.png?v=2', './assets/icons/icon-192.png?v=2', './assets/icons/icon-512.png?v=2', './assets/icons/brand-mark.png?v=2',
     './assets/pills/palette.json',
 ];

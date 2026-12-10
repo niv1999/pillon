@@ -62,19 +62,17 @@ export function localDoses(state, day, timeZone = timeZoneNow()) {
     const end = atLocalTime(shiftDay(day, 1), '00:00', timeZone);
     const dayOfWeek = weekday(day);
     for (const med of state.medications) {
-        const versions = med.versions.filter(version => version.from < end && (version.until ?? Infinity) > start);
-        if (!versions.at(-1)?.days.includes(dayOfWeek)) continue;
-        for (const version of versions) {
-            if (!version.days.includes(dayOfWeek)) continue;
-            for (const slot of version.slots) {
-                const at = atLocalTime(day, slot.time, timeZone);
-                if (at < Math.max(version.from, slot.from ?? 0) || at >= (version.until ?? Infinity) || at >= end) continue;
-                const id = doseId(slot.id, day);
-                if (!found.has(id)) found.set(id, {
-                    id, day, at, slotId: slot.id, medicationId: med.id, time: slot.time,
-                    name: version.name, notes: version.notes, look: version.look, reminder: slot.reminder,
-                });
-            }
+        const version = med.versions.findLast(plan => plan.from < end && (plan.until ?? Infinity) > start);
+        if (!version?.days.includes(dayOfWeek)) continue;
+        const cutoff = Math.min(end, version.until ?? end);
+        for (const slot of version.slots) {
+            const at = atLocalTime(day, slot.time, timeZone);
+            if (at >= cutoff) continue;
+            const id = doseId(slot.id, day);
+            found.set(id, {
+                id, day, at, slotId: slot.id, medicationId: med.id, time: slot.time,
+                name: version.name, notes: version.notes, look: version.look, reminder: slot.reminder,
+            });
         }
     }
     for (const record of Object.values(state.records)) {
@@ -87,7 +85,7 @@ export function reminderSlots(state) {
     return state.medications.flatMap(med => {
         const version = activeVersion(med);
         return version ? version.slots.filter(slot => slot.reminder).map(slot => ({
-            id: slot.id, time: slot.time, days: version.days, from: Math.max(version.from, slot.from ?? 0),
+            id: slot.id, time: slot.time, days: version.days, from: version.from,
         })) : [];
     });
 }
@@ -95,10 +93,11 @@ export function reminderSlots(state) {
 export function reminderPayload(state, timeZone = timeZoneNow(), now = Date.now()) {
     const earliest = shiftDay(dayKey(now, timeZone), -2);
     const slots = reminderSlots(state);
+    const activeTimes = new Map(slots.map(slot => [slot.id, slot.time]));
     const records = Object.values(state.records).filter(record => record.dose.day >= earliest)
         .map(record => ({
             id: record.dose.id, slot: record.dose.slotId, taken: Boolean(record.taken),
-            snooze: record.snooze ?? null,
+            snooze: activeTimes.get(record.dose.slotId) === record.dose.time ? record.snooze ?? null : null,
         }));
     return { timeZone, slots, records, subscription: state.subscription, revision: state.revision };
 }

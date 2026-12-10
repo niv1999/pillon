@@ -1,6 +1,7 @@
 import { activeVersion, atLocalTime, dayKey, localDoses, prune, reminderPayload, shiftDay, timeZoneNow, weekday } from './schedule.js';
 import { readState, updateState } from './storage.js';
 import { appearanceControls, esc, firstLook, formatTime, icon, medicationsView, pill, settingsView, tabs, todayView, updateDoseCheck, weekdays, weekView } from './views.js';
+import './mascot.js';
 
 const main = document.querySelector('#screen');
 const nav = document.querySelector('#tabbar');
@@ -225,18 +226,19 @@ async function saveEditor(form) {
         return;
     }
     const { id, ...version } = plan;
+    version.slots = version.slots.map(({ id, time, reminder }) => ({ id, time, reminder }));
     await change(snapshot => {
         const now = Date.now();
         const existing = snapshot.medications.find(med => med.id === id);
         const previous = existing && activeVersion(existing);
         if (existing && !previous) return false;
         if (previous) {
-            const zone = timeZoneNow();
-            const day = dayKey(now, zone);
-            const earlier = localDoses(snapshot, day, zone).filter(dose => dose.medicationId === id && dose.at < now);
-            for (const slot of version.slots) {
-                const prior = earlier.find(dose => dose.slotId === slot.id);
-                if (prior && prior.time !== slot.time) slot.from = atLocalTime(shiftDay(day, 1), '00:00', zone);
+            for (const [doseId, record] of Object.entries(snapshot.records)) {
+                if (record.dose.medicationId !== id || !record.snooze) continue;
+                const slot = version.slots.find(slot => slot.id === record.dose.slotId);
+                if (slot?.reminder && slot.time === record.dose.time && version.days.includes(weekday(record.dose.day))) continue;
+                if (record.taken) record.snooze = null;
+                else delete snapshot.records[doseId];
             }
             previous.until = now;
             existing.versions.push({ ...version, from: now, until: null });

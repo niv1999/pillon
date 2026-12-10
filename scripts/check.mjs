@@ -90,6 +90,37 @@ test('a Thursday-to-Friday edit removes the earlier unchecked Thursday dose and 
     assert.deepEqual(localDoses(state, takeDay, zone).map(dose => dose.id), [thursdayDose.id]);
 });
 
+test('moving an elapsed dose updates Today and schedules its new time without reviving an old snooze', () => {
+    const { state, plan } = fixture();
+    const editTime = at(takeDay, '12:00');
+    const newTime = at(takeDay, '20:00');
+    const [oldDose] = localDoses(state, takeDay, zone);
+    state.records[oldDose.id] = { dose: oldDose, taken: null, snooze: at(takeDay, '12:15') };
+    plan.until = editTime;
+    state.medications[0].versions.push({
+        ...plan, from: editTime, until: null,
+        slots: [{ ...plan.slots[0], time: '20:00', from: at('2026-12-11', '00:00') }],
+    });
+
+    const [rescheduled] = localDoses(state, takeDay, zone);
+    assert.equal(rescheduled.id, oldDose.id);
+    assert.equal(rescheduled.at, newTime);
+    assert.equal(upcoming(reminderPayload(state, zone, editTime), editTime)[0].fire, newTime);
+    state.records[oldDose.id].taken = oldDose.at;
+    assert.notEqual(upcoming(reminderPayload(state, zone, editTime), editTime)[0].id, oldDose.id);
+});
+
+test('moving a dose to an earlier time updates the checklist without sending a retroactive reminder', () => {
+    const { state, plan } = fixture('20:00');
+    const editTime = at(takeDay, '12:00');
+    plan.until = editTime;
+    state.medications[0].versions.push({
+        ...plan, from: editTime, until: null, slots: [{ ...plan.slots[0], time: '08:00' }],
+    });
+    assert.equal(localDoses(state, takeDay, zone)[0].time, '08:00');
+    assert.equal(upcoming(reminderPayload(state, zone, editTime), editTime)[0].fire, at('2026-12-11', '08:00'));
+});
+
 test('history expires after one calendar year', () => {
     const { state, plan } = fixture();
     plan.from = at('2024-01-03', '00:00');
@@ -128,4 +159,19 @@ test('the English checklist keeps Hebrew names and notes distinct from the surro
     assert.match(html, /<bdi>עם אוכל<\/bdi>/);
     assert.equal(formatTime('00:00'), '12:00 AM');
     assert.equal(formatTime('20:30'), '8:30 PM');
+});
+
+test('Today has ten successive happiness steps for a day with ten doses', () => {
+    const { state, plan } = fixture();
+    plan.slots = Array.from({ length: 10 }, (_, index) =>
+        ({ id: randomUUID(), time: '08:' + String(index).padStart(2, '0'), reminder: true }));
+    const doses = localDoses(state, takeDay, zone);
+    for (let taken = 0; taken <= 10; taken++) {
+        assert.match(todayView({ shapes: [] }, state, {}, takeDay), new RegExp('data-happiness="' + taken + '"'));
+        if (taken < 10) {
+            const dose = doses[taken];
+            state.records[dose.id] = { dose, taken: dose.at };
+        }
+    }
+    assert.match(todayView({ shapes: [] }, emptyState(), {}, takeDay), /data-happiness="0"/);
 });

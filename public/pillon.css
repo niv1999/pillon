@@ -73,7 +73,8 @@ h3 { font-size: 1.03rem; font-weight: 800; }
 .hero-meta { display: grid; gap: 9px; align-content: center; }
 .hero-title { font-size: 1.03rem; font-weight: 750; color: #624557; }
 .hero-count { font-size: clamp(1.8rem, 7vw, 2.2rem); font-weight: 850; letter-spacing: -.045em; }
-.hero-image { inline-size: 100%; max-inline-size: 130px; justify-self: end; filter: drop-shadow(0 5px 8px #672b3e24); }
+.hero-image { display: block; inline-size: 100%; max-inline-size: 130px; aspect-ratio: 1; justify-self: end; filter: drop-shadow(0 5px 8px #672b3e24); }
+.hero-image > * { display: block; inline-size: 100%; block-size: 100%; }
 .progress { height: 10px; overflow: hidden; border-radius: 999px; background: #fff8; }
 .progress > span { display: block; height: 100%; border-radius: inherit; background: var(--plum); transition: width .2s ease; }
 .progress.full > span { background: var(--green); }
