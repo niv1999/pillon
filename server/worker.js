@@ -90,7 +90,7 @@ async function sendPush(env, schedule, item) {
     );
     return fetch(request.endpoint, {
         method: request.method, headers: request.headers, body: request.body,
-        redirect: 'error', signal: AbortSignal.timeout(8000),
+        redirect: 'manual', signal: AbortSignal.timeout(8000),
     });
 }
 
@@ -109,8 +109,10 @@ export class DeviceReminders extends DurableObject {
             if (!schedule?.subscription) return json({ error: 'No connected device' }, 409);
             try {
                 const result = await sendPush(this.env, schedule, { id: 'test', delivery: 'test@' + Date.now() });
+                if (!result.ok) console.warn('Test notification rejected', { status: result.status });
                 return json({ sent: result.ok }, result.ok ? 200 : 502);
-            } catch {
+            } catch (error) {
+                console.warn('Test notification failed', { type: error?.name });
                 return json({ sent: false }, 502);
             }
         }
@@ -164,7 +166,8 @@ export class DeviceReminders extends DurableObject {
             let result;
             try {
                 result = await sendPush(this.env, latest, item);
-            } catch {
+            } catch (error) {
+                console.warn('Scheduled notification failed', { type: error?.name });
                 retry = true;
                 continue;
             }
@@ -178,7 +181,8 @@ export class DeviceReminders extends DurableObject {
                 });
                 break;
             }
-            if (result.status === 429 || result.status >= 500) {
+            if (!result.ok) {
+                console.warn('Scheduled notification rejected', { status: result.status });
                 retry = true;
                 continue;
             }
