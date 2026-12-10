@@ -133,7 +133,8 @@ dialog::backdrop { background: #33263470; }
 .field textarea { min-height: 62px; resize: vertical; }
 .chip { border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--ink); padding: 7px 13px; min-height: 39px; font-size: .91rem; }
 .chip[aria-pressed="true"] { background: var(--rose); color: var(--plum); border-color: #d59bb7; font-weight: 750; }
-.weekday-buttons .chip { min-width: 36px; padding-inline: 8px; }
+.weekday-buttons { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.weekday-buttons .chip { min-width: 0; padding-inline: 2px; font-size: .82rem; }
 .times { display: grid; gap: 8px; margin-block-start: 6px; }
 .time-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .time-row input[type="time"] { min-height: 40px; border: 1px solid var(--line); background: white; border-radius: 12px; padding: 3px 7px; color: var(--ink); min-width: 115px; letter-spacing: .02em; }

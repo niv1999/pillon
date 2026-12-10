@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { atLocalTime, emptyState, localDoses, prune, upcoming, reminderPayload } from '../public/schedule.js';
+import { formatTime, todayView } from '../public/views.js';
 
 const zone = 'Asia/Jerusalem';
 const takeDay = '2026-12-10';
@@ -93,4 +94,16 @@ test('the picker includes four shapes with six transparent 192px images per shap
         }
     }
     assert.equal(palette.shapes.at(-1).colors[1].id, 'teal');
+});
+
+test('the English checklist keeps Hebrew names and notes distinct from the surrounding UI', () => {
+    const { state, plan } = fixture();
+    plan.name = 'ויטמין D';
+    plan.notes = 'עם אוכל';
+    const html = todayView({ shapes: [] }, state, {}, takeDay);
+    assert.match(html, /<h1>Today<\/h1>/);
+    assert.match(html, /<bdi>ויטמין D<\/bdi>/);
+    assert.match(html, /<bdi>עם אוכל<\/bdi>/);
+    assert.equal(formatTime('00:00'), '12:00 AM');
+    assert.equal(formatTime('20:30'), '8:30 PM');
 });

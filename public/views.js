@@ -20,18 +20,20 @@ const glyphs = {
 
 export const icon = name => `<svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">${glyphs[name]}</svg>`;
 export const esc = (value = '') => String(value).replace(/[&<>"']/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[char]);
-export const dateLabel = (day, format) => new Intl.DateTimeFormat('he-IL', { ...format, timeZone: 'UTC' }).format(new Date(day + 'T12:00:00Z'));
-export const letters = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'];
+export const dateLabel = (day, format) => new Intl.DateTimeFormat('en-US', { ...format, timeZone: 'UTC' }).format(new Date(day + 'T12:00:00Z'));
+const clock = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', hour: 'numeric', minute: '2-digit', hour12: true });
+export const formatTime = time => clock.format(new Date('1970-01-01T' + time + ':00Z'));
+export const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 export const firstLook = { shape: 'round-tablet', color: 'rose' };
 const formats = { full: { weekday: 'long', day: 'numeric', month: 'long' }, short: { day: 'numeric', month: 'short' } };
 const colorNames = {
-    rose: 'ורוד', ivory: 'שמנת', lilac: 'לילך', mint: 'מנטה', 'sky-blue': 'תכלת', 'butter-yellow': 'צהוב',
-    peach: 'אפרסק', 'soft-rose': 'ורוד עדין', 'coral-yellow': 'כתום וצהוב', 'red-ivory': 'אדום ושמנת',
-    'blue-white': 'כחול ולבן', 'green-cream': 'ירוק ושמנת', 'violet-lilac': 'סגול ולילך', 'pink-ivory': 'ורוד ושמנת',
-    apricot: 'משמש', teal: 'טורקיז', 'berry-pink': 'פטל', celadon: 'ירוק בהיר',
-    lavender: 'לבנדר', 'ocean-blue': 'כחול',
+    rose: 'Pink', ivory: 'Ivory', lilac: 'Lilac', mint: 'Mint', 'sky-blue': 'Sky blue', 'butter-yellow': 'Butter yellow',
+    peach: 'Peach', 'soft-rose': 'Soft rose', 'coral-yellow': 'Coral & yellow', 'red-ivory': 'Red & ivory',
+    'blue-white': 'Blue & white', 'green-cream': 'Green & cream', 'violet-lilac': 'Violet & lilac', 'pink-ivory': 'Pink & ivory',
+    apricot: 'Apricot', teal: 'Teal', 'berry-pink': 'Berry pink', celadon: 'Light green',
+    lavender: 'Lavender', 'ocean-blue': 'Ocean blue',
 };
-export const shapeNames = { 'round-tablet': 'עגולה', 'oblong-tablet': 'מאורכת', capsule: 'קפסולה', softgel: 'סגלגלה' };
+export const shapeNames = { 'round-tablet': 'Round', 'oblong-tablet': 'Oblong', capsule: 'Capsule', softgel: 'Softgel' };
 
 export function pill(palette, look = firstLook, className = '') {
     const shape = palette.shapes.find(item => item.id === look.shape) ?? palette.shapes[0];
@@ -42,40 +44,40 @@ export function pill(palette, look = firstLook, className = '') {
 
 export function tabs(active) {
     return [
-        ['today', 'היום', 'sun'], ['week', 'השבוע', 'calendar'], ['medications', 'תרופות', 'pills'], ['settings', 'הגדרות', 'settings'],
+        ['today', 'Today', 'sun'], ['week', 'This week', 'calendar'], ['medications', 'Meds', 'pills'], ['settings', 'Settings', 'settings'],
     ].map(([tab, label, image]) => `<button type="button" class="tab" data-tab="${tab}" ${tab === active ? 'aria-current="page"' : ''}>
         ${icon(image)}<span>${label}</span></button>`).join('');
 }
 
-const add = () => `<button type="button" class="icon-button" data-action="new" aria-label="הוספת תרופה או ויטמין">${icon('plus')}</button>`;
+const add = () => `<button type="button" class="icon-button" data-action="new" aria-label="Add a medication or vitamin">${icon('plus')}</button>`;
 const head = (title, sub = '', trailing = '') => `<header class="head"><div><span dir="ltr" class="wordmark">Pillon</span>
     <h1>${title}</h1>${sub ? `<p class="sub">${sub}</p>` : ''}</div>${trailing}</header>`;
 const progress = (taken, total) => `<div aria-hidden="true" class="progress ${taken && taken === total ? 'full' : ''}">
     <span style="width:${total ? Math.round(taken / total * 100) : 0}%"></span></div>`;
 const countTaken = (doses, model) => doses.filter(dose => model.records[dose.id]?.taken).length;
 
-function noDoses(palette, today) {
+function noDoses(palette, today, emptyMedications = false) {
     return `<div class="card empty">${pill(palette, { shape: 'softgel', color: 'apricot' })}
-        <h2>${today ? 'אין מנות להיום' : 'אין מנות ביום הזה'}</h2>
-        ${today ? '<p>כשתוסיפי תרופה או ויטמין, המנות יופיעו כאן.</p><button class="primary" data-action="new">הוסיפי תרופה או ויטמין</button>' : ''}
+        <h2>${emptyMedications ? 'No medications yet' : today ? 'No doses today' : 'No doses that day'}</h2>
+        ${today ? '<button class="primary" data-action="new">Add a medication or vitamin</button>' : ''}
         </div>`;
 }
 
 function doseRow(palette, model, dose, canChange) {
     const done = Boolean(model.records[dose.id]?.taken);
     return `<button class="dose ${done ? 'done' : ''}" data-action="take" data-id="${dose.id}" aria-pressed="${done}" ${canChange ? '' : 'disabled'}>
-        ${pill(palette, dose.look)}<span class="dose-copy"><strong>${esc(dose.name)}</strong>
-        <span class="dose-details"><time dir="ltr">${dose.time}</time>${icon(dose.reminder ? 'bell' : 'off') }
-        <span>${done ? 'נלקחה' : canChange ? 'לקחתי' : 'מתוכננת'}</span></span>
-        ${dose.notes ? `<span class="mini dose-notes">${esc(dose.notes)}</span>` : ''}</span>
+        ${pill(palette, dose.look)}<span class="dose-copy"><strong><bdi>${esc(dose.name)}</bdi></strong>
+        <span class="dose-details"><time>${formatTime(dose.time)}</time>${icon(dose.reminder ? 'bell' : 'off') }
+        <span>${done ? 'Taken' : canChange ? 'Mark as taken' : 'Scheduled'}</span></span>
+        ${dose.notes ? `<span class="mini dose-notes"><bdi>${esc(dose.notes)}</bdi></span>` : ''}</span>
         <span class="check">${icon('check')}</span></button>`;
 }
 
 function doseList(palette, state, doses, canChange) {
     const groups = [
-        ['בוקר', 'morning', time => time < '12:00'],
-        ['צהריים', 'sun', time => time >= '12:00' && time < '17:00'],
-        ['ערב', 'moon', time => time >= '17:00'],
+        ['Morning', 'morning', time => time < '12:00'],
+        ['Afternoon', 'sun', time => time >= '12:00' && time < '17:00'],
+        ['Evening', 'moon', time => time >= '17:00'],
     ];
     return groups.map(([title, image, match]) => {
         const entries = doses.filter(dose => match(dose.time));
@@ -87,9 +89,9 @@ function doseList(palette, state, doses, canChange) {
 export function todayView(palette, state, syncStatus, today) {
     const doses = localDoses(state, today);
     const taken = countTaken(doses, state);
-    return head('היום', dateLabel(today, formats.full), add()) +
-        `<section class="hero" aria-label="התקדמות להיום"><div class="hero-meta">
-        <h2 class="hero-title">מנות להיום</h2><p class="hero-count">${taken} מתוך ${doses.length}</p>
+    return head('Today', dateLabel(today, formats.full), add()) +
+        `<section class="hero" aria-label="Today's progress"><div class="hero-meta">
+        <h2 class="hero-title">Today's doses</h2><p class="hero-count">${taken} of ${doses.length}</p>
         ${progress(taken, doses.length)}</div>${pill(palette, firstLook, 'hero-image')}</section>` +
         (syncStatus.error ? `<p class="section notice">${esc(syncStatus.error)}</p>` : '') +
         (doses.length ? doseList(palette, state, doses, true) : `<section class="section">${noDoses(palette, true)}</section>`);
@@ -105,29 +107,29 @@ export function weekView(palette, state, today, selected) {
         const list = localDoses(state, day);
         const taken = countTaken(list, state);
         return `<button class="week-day" data-action="choose-day" data-day="${day}" aria-pressed="${selected === day}"
-            aria-label="${dateLabel(day, formats.full)}, ${taken} מתוך ${list.length}">
-            <span class="day-letter">${letters[offset]}</span><span class="day-number">${+day.slice(-2)}</span>
+            aria-label="${dateLabel(day, formats.full)}, ${taken} of ${list.length} doses taken">
+            <span class="day-letter">${weekdays[offset]}</span><span class="day-number">${+day.slice(-2)}</span>
             <span class="ratio" dir="ltr">${list.length ? taken + '/' + list.length : '—'}</span>${progress(taken, list.length)}</button>`;
     }).join('');
-    return head('השבוע', 'היסטוריית המנות שלך') +
-        `<div class="week-head split"><button class="icon-button secondary" data-action="move-week" data-offset="-7" aria-label="השבוע הקודם">${icon('right')}</button>
+    return head('This week') +
+        `<div class="week-head split"><button class="icon-button secondary" data-action="move-week" data-offset="-7" aria-label="Previous week">${icon('left')}</button>
         <h2>${dateLabel(start, formats.short)} – ${dateLabel(end, formats.short)}</h2>
-        <button class="icon-button secondary" data-action="move-week" data-offset="7" aria-label="השבוע הבא">${icon('left')}</button></div>
+        <button class="icon-button secondary" data-action="move-week" data-offset="7" aria-label="Next week">${icon('right')}</button></div>
         <div class="week-grid">${days}</div><div class="day-heading split">
-        <h2>${selected === today ? 'היום' : dateLabel(selected, formats.full)}</h2>
-        ${doses.length ? `<span class="mini">${taken} מתוך ${doses.length}</span>` : ''}</div>
+        <h2>${selected === today ? 'Today' : dateLabel(selected, formats.full)}</h2>
+        ${doses.length ? `<span class="mini">${taken} of ${doses.length}</span>` : ''}</div>
         ${doses.length ? doseList(palette, state, doses, selected <= today) : noDoses(palette, false)}`;
 }
 
 export function medicationsView(palette, active) {
-    return head('התרופות שלי', 'תרופות וויטמינים', add()) +
+    return head('My medications', '', add()) +
         (active.length ? `<div class="flow">${active.map(({ id, version }) => `
         <button class="medication" data-action="edit" data-id="${id}">
-            ${pill(palette, version.look)}<span class="dose-copy"><strong>${esc(version.name)}</strong>
-            <span class="mini">${version.kind === 'vitamin' ? 'ויטמין' : 'תרופה'} · ${version.days.length === 7 ? 'כל יום' : 'ימים נבחרים'} ·
-            <bdi>${[...version.slots].sort((a, b) => a.time.localeCompare(b.time)).map(slot => slot.time).join(', ')}</bdi></span></span>
+            ${pill(palette, version.look)}<span class="dose-copy"><strong><bdi>${esc(version.name)}</bdi></strong>
+            <span class="mini">${version.kind === 'vitamin' ? 'Vitamin' : 'Medication'} · ${version.days.length === 7 ? 'Every day' : 'Selected days'} ·
+            ${[...version.slots].sort((a, b) => a.time.localeCompare(b.time)).map(slot => formatTime(slot.time)).join(', ')}</span></span>
             ${icon('edit')}
-        </button>`).join('')}</div>` : noDoses(palette, true));
+        </button>`).join('')}</div>` : noDoses(palette, true, true));
 }
 
 export function settingsView(state, status) {
@@ -136,32 +138,32 @@ export function settingsView(state, status) {
     const available = 'Notification' in window && 'serviceWorker' in navigator && 'PushManager' in window;
     const connected = Boolean(state.subscription && status.next !== undefined && !status.error);
     const blocked = available && Notification.permission === 'denied';
-    return head('הגדרות') + `<div class="flow">
-        ${ios && !installed ? '<section class="card flow"><h2>התקנה באייפון</h2><p class="mini">ב־Safari, לחצי על ״שיתוף״ ואז ״הוספה למסך הבית״. פתחי את Pillon מהאייקון החדש כדי להפעיל התראות.</p></section>' : ''}
-        <section class="card flow"><h2>התראות</h2>
+    return head('Settings') + `<div class="flow">
+        ${ios && !installed ? '<section class="card flow"><h2>Install on iPhone</h2><p class="mini">In Safari, tap Share, then Add to Home Screen. Open Pillon from its new icon to turn on notifications.</p></section>' : ''}
+        <section class="card flow"><h2>Notifications</h2>
         ${status.error ? `<p class="notice" role="status">${esc(status.error)}</p>` : ''}
-        ${connected ? '<p class="notice installed">ההתראות מחוברות</p>' : ''}
-        ${blocked ? '<p class="notice">כדי לקבל התראות, אפשרי ל־Pillon לשלוח התראות בהגדרות האייפון.</p>' : ''}
-        ${!state.setupKey && (!ios || installed) ? `<form id="connect-form" class="flow"><label class="field">קוד חיבור חד־פעמי
-        <input class="setup-input" name="key" dir="ltr" type="password" required autocomplete="off" placeholder="הדביקי את קוד החיבור"></label>
-        <button class="primary" type="submit">חיבור התראות</button></form>` : ''}
+        ${connected ? '<p class="notice installed">Notifications are on</p>' : ''}
+        ${blocked ? '<p class="notice">Allow notifications for Pillon in your device settings to receive reminders.</p>' : ''}
+        ${!state.setupKey && (!ios || installed) ? `<form id="connect-form" class="flow"><label class="field">One-time setup code
+        <input class="setup-input" name="key" dir="ltr" type="password" required autocomplete="off" placeholder="Paste the setup code"></label>
+        <button class="primary" type="submit">Connect</button></form>` : ''}
         ${state.setupKey && available && !blocked ? `<div class="cluster settings-actions">
-        <button class="primary" data-action="enable">${state.subscription ? 'רענון חיבור' : 'הפעלת התראות'}</button>
-        ${connected ? '<button class="soft" data-action="test">בדיקת התראה</button>' : ''}</div>` : ''}
-        <label class="split settings-actions"><span>משך הדחייה</span><select id="snooze-setting">
-        ${[5, 10, 15, 30].map(minutes => `<option value="${minutes}" ${minutes === state.snooze ? 'selected' : ''}>${minutes} דקות</option>`).join('')}
+        <button class="primary" data-action="enable">${state.subscription ? 'Reconnect' : 'Enable notifications'}</button>
+        ${connected ? '<button class="soft" data-action="test">Send a test notification</button>' : ''}</div>` : ''}
+        <label class="split settings-actions"><span>Snooze duration</span><select id="snooze-setting">
+        ${[5, 10, 15, 30].map(minutes => `<option value="${minutes}" ${minutes === state.snooze ? 'selected' : ''}>${minutes} minutes</option>`).join('')}
         </select></label></section>
-        <section class="card flow"><h2>היסטוריה</h2><p class="mini">שמות, הערות וסימוני נטילה נשמרים במכשיר הזה. אפשר לתקן סימונים עד שנה אחורה.</p></section>
+        <section class="card flow"><h2>History</h2><p class="mini">Medication names, notes, and dose history stay on this device. You can edit past doses for up to a year.</p></section>
     </div>`;
 }
 
 export function appearanceControls(palette, look) {
     const selected = palette.shapes.find(shape => shape.id === look.shape) ?? palette.shapes[0];
     return `<div class="look-preview" id="look-preview">${pill(palette, look)}</div>
-    <div class="shapes" aria-label="צורת כדור">${palette.shapes.map(shape => `<button type="button" class="chip shape" data-action="shape"
+    <div class="shapes" aria-label="Pill shape">${palette.shapes.map(shape => `<button type="button" class="chip shape" data-action="shape"
       data-shape="${shape.id}" aria-pressed="${look.shape === shape.id}">${pill(palette, { shape: shape.id, color: shape.colors[0].id })}
       <span>${shapeNames[shape.id]}</span></button>`).join('')}</div>
-    <div class="carousel" aria-label="צבעים">${selected?.colors.map(color => `<button type="button" class="chip swatch-card" data-action="color"
+    <div class="carousel" aria-label="Pill colors">${selected?.colors.map(color => `<button type="button" class="chip swatch-card" data-action="color"
       data-color="${color.id}" aria-pressed="${look.color === color.id}">${pill(palette, { shape: selected.id, color: color.id })}
       <span>${colorNames[color.id] ?? color.id}</span></button>`).join('') ?? ''}</div>`;
 }

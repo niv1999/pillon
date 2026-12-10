@@ -1,6 +1,6 @@
 import { activeVersion, atLocalTime, dayKey, localDoses, prune, reminderPayload, shiftDay, timeZoneNow, weekday } from './schedule.js';
 import { readState, updateState } from './storage.js';
-import { appearanceControls, esc, firstLook, icon, letters, medicationsView, pill, settingsView, tabs, todayView, weekView } from './views.js';
+import { appearanceControls, esc, firstLook, formatTime, icon, medicationsView, pill, settingsView, tabs, todayView, weekdays, weekView } from './views.js';
 
 const main = document.querySelector('#screen');
 const nav = document.querySelector('#tabbar');
@@ -8,9 +8,9 @@ const editor = document.querySelector('#editor');
 const reminderDialog = document.querySelector('#reminder');
 const toast = document.querySelector('#toast');
 const statuses = {
-    backend: 'החיבור להתראות לא זמין כרגע. השינויים שמורים במכשיר וייסונכרנו כשהחיבור יחזור.',
-    storage: 'השינוי לא נשמר. נסי שוב.',
-    permission: 'לא ניתן להפעיל התראות כרגע. בדקי את הרשאות ההתראות ואת החיבור לאינטרנט.',
+    backend: 'Reminders are temporarily offline. Changes are saved on this device and will sync when you reconnect.',
+    storage: 'Couldn’t save your changes. Try again.',
+    permission: 'Couldn’t enable notifications. Check your notification permissions and internet connection.',
 };
 let palette;
 let state;
@@ -30,7 +30,7 @@ function active() {
     return state.medications.flatMap(med => {
         const version = activeVersion(med);
         return version ? [{ id: med.id, version }] : [];
-    }).sort((a, b) => a.version.name.localeCompare(b.version.name, 'he'));
+    }).sort((a, b) => a.version.name.localeCompare(b.version.name, 'en-US'));
 }
 
 function render() {
@@ -49,7 +49,7 @@ function render() {
 
 function toastText(text, canUndo = false) {
     clearTimeout(toastTimer);
-    toast.innerHTML = `<span>${esc(text)}</span>${canUndo ? '<button class="text-button" data-action="undo">בטלי</button>' : ''}`;
+    toast.innerHTML = `<span>${esc(text)}</span>${canUndo ? '<button class="text-button" data-action="undo">Undo</button>' : ''}`;
     toast.hidden = false;
     toastTimer = setTimeout(() => { toast.hidden = true; }, 6200);
 }
@@ -71,7 +71,7 @@ function sync() {
         try {
             const response = await api('schedule', { key: current.setupKey, body: reminderPayload(current) });
             syncStatus.next = response.next;
-            syncStatus.error = current.subscription && !response.subscribed ? 'חיבור ההתראות פג. לחצי על ״רענון חיבור״.' : null;
+            syncStatus.error = current.subscription && !response.subscribed ? 'Your notification connection expired. Tap Reconnect.' : null;
         } catch {
             syncStatus.error = statuses.backend;
         }
@@ -109,10 +109,10 @@ async function take(id, undoAt) {
     if (!didChange) return;
     if (taken) {
         lastUndo = { id, taken };
-        toastText('סומן כלקחתי', true);
+        toastText('Marked as taken', true);
     } else {
         lastUndo = null;
-        toastText('הסימון בוטל');
+        toastText('Marked as not taken');
     }
     if (reminderDialog.open) reminderDialog.close();
 }
@@ -129,19 +129,19 @@ async function snooze(id) {
     });
     if (!didChange) return;
     reminderDialog.close();
-    toastText('התזכורת נדחתה');
+    toastText('Reminder snoozed');
 }
 
 function openReminder(id) {
     if (id === 'test') {
         view = 'settings';
         render();
-        toastText('התראת הבדיקה התקבלה');
+        toastText('Test notification received');
         return;
     }
     const dose = findDose(id);
     if (!dose) {
-        if (id) toastText('המנה כבר לא מופיעה בלו״ז');
+        if (id) toastText('This dose is no longer on your schedule');
         return;
     }
     view = 'today';
@@ -149,14 +149,14 @@ function openReminder(id) {
     activeReminder = dose.id;
     const taken = state.records[id]?.taken;
     const canSnooze = active().some(({ version }) => version.slots.some(slot => slot.id === dose.slotId && slot.reminder));
-    reminderDialog.innerHTML = `<header class="dialog-head"><h2 id="reminder-title">${esc(dose.name)}</h2>
-        <button class="icon-button secondary" data-action="close-reminder" aria-label="סגירה">${icon('close')}</button></header>
+    reminderDialog.innerHTML = `<header class="dialog-head"><h2 id="reminder-title"><bdi>${esc(dose.name)}</bdi></h2>
+        <button class="icon-button secondary" data-action="close-reminder" aria-label="Close">${icon('close')}</button></header>
         <div class="dialog-body reminder-form">${pill(palette, dose.look)}
-        <p class="sub">${taken ? 'המנה כבר סומנה' : `<time dir="ltr">${dose.time}</time>`}</p>
-        ${dose.notes ? `<p>${esc(dose.notes)}</p>` : ''}
-        ${taken ? '<button class="soft" data-action="close-reminder">סגירה</button>' : `<div class="cluster">
-        <button class="primary" data-action="reminder-take">${icon('check')} לקחתי</button>
-        ${canSnooze ? `<button class="soft" data-action="reminder-snooze">${icon('clock')} ${state.snooze === 15 ? 'תזכירי לי עוד רבע שעה' : 'תזכירי לי בעוד ' + state.snooze + ' דקות'}</button>` : ''}</div>`}</div>`;
+        <p class="sub">${taken ? 'Already marked as taken' : `<time>${formatTime(dose.time)}</time>`}</p>
+        ${dose.notes ? `<p><bdi>${esc(dose.notes)}</bdi></p>` : ''}
+        ${taken ? '<button class="soft" data-action="close-reminder">Close</button>' : `<div class="cluster">
+        <button class="primary" data-action="reminder-take">${icon('check')} Taken</button>
+        ${canSnooze ? `<button class="soft" data-action="reminder-snooze">${icon('clock')} Snooze for ${state.snooze} min</button>` : ''}</div>`}</div>`;
     if (editor.open) editor.close();
     if (!reminderDialog.open) reminderDialog.showModal();
 }
@@ -168,40 +168,40 @@ function openEditor(id) {
         days: [0, 1, 2, 3, 4, 5, 6], slots: [{ id: crypto.randomUUID(), time: '08:00', reminder: true }],
     };
     editor.innerHTML = `<form id="med-form">
-        <header class="dialog-head"><h2 id="editor-title">${existing ? 'עריכת תרופה' : 'תרופה או ויטמין חדשים'}</h2>
-        <button class="icon-button secondary" type="button" data-action="close-editor" aria-label="סגירה">${icon('close')}</button></header>
+        <header class="dialog-head"><h2 id="editor-title">${existing ? 'Edit medication or vitamin' : 'Add medication or vitamin'}</h2>
+        <button class="icon-button secondary" type="button" data-action="close-editor" aria-label="Close">${icon('close')}</button></header>
         <div class="dialog-body">
-        <section class="card flow"><label class="field">שם<input name="name" value="${esc(draft.name)}" required maxlength="90" placeholder="שם התרופה או הוויטמין"></label>
-        <div class="cluster" id="kinds"></div><label class="field">הערה <span class="mini">לא חובה</span><textarea name="notes" maxlength="500" placeholder="הערה לעצמך">${esc(draft.notes)}</textarea></label></section>
-        <section class="card flow"><h3>ימים ושעות</h3><div id="frequencies"></div><div id="times"></div>
-        <button class="text-button" type="button" data-action="add-time">+ שעה נוספת</button></section>
-        <section class="card"><h3>מראה הכדור</h3><div id="appearance"></div></section>
+        <section class="card flow"><label class="field">Name<input name="name" dir="auto" value="${esc(draft.name)}" required maxlength="90" placeholder="Medication or vitamin name"></label>
+        <div class="cluster" id="kinds"></div><label class="field">Notes <span class="mini">Optional</span><textarea name="notes" dir="auto" maxlength="500" placeholder="A note for yourself">${esc(draft.notes)}</textarea></label></section>
+        <section class="card flow"><h3>Days and times</h3><div id="frequencies"></div><div id="times"></div>
+        <button class="text-button" type="button" data-action="add-time">+ Add a time</button></section>
+        <section class="card"><h3>Pill appearance</h3><div id="appearance"></div></section>
         <p class="notice" id="editor-error" role="alert" hidden></p></div>
-        <footer class="dialog-save">${existing ? '<button class="danger" type="button" data-action="remove-med">הסרת תרופה</button>' : ''}
-        <button class="primary" type="submit">שמירה</button></footer></form>`;
+        <footer class="dialog-save">${existing ? '<button class="danger" type="button" data-action="remove-med">Remove</button>' : ''}
+        <button class="primary" type="submit">Save</button></footer></form>`;
     renderEditorParts();
     editor.showModal();
 }
 
 function renderEditorParts(part) {
     if (part == null || part === 'kinds') {
-        editor.querySelector('#kinds').innerHTML = [['medication','תרופה'], ['vitamin','ויטמין']].map(([id, label]) =>
+        editor.querySelector('#kinds').innerHTML = [['medication','Medication'], ['vitamin','Vitamin']].map(([id, label]) =>
             `<button class="chip" type="button" data-action="kind" data-kind="${id}" aria-pressed="${draft.kind === id}">${label}</button>`).join('');
     }
     if (part == null || part === 'frequency') {
         const all = draft.days.length === 7;
         editor.querySelector('#frequencies').innerHTML = `<div class="cluster">
-            <button class="chip" type="button" data-action="all-days" aria-pressed="${all}">כל יום</button>
-            <button class="chip" type="button" data-action="some-days" aria-pressed="${!all}">ימים נבחרים</button></div>
-            ${!all ? `<div class="cluster weekday-buttons settings-actions">${letters.map((letter, day) =>
-                `<button class="chip" type="button" data-action="day" data-day="${day}" aria-pressed="${draft.days.includes(day)}">${letter}</button>`
+            <button class="chip" type="button" data-action="all-days" aria-pressed="${all}">Every day</button>
+            <button class="chip" type="button" data-action="some-days" aria-pressed="${!all}">Selected days</button></div>
+            ${!all ? `<div class="weekday-buttons settings-actions">${weekdays.map((name, day) =>
+                `<button class="chip" type="button" data-action="day" data-day="${day}" aria-pressed="${draft.days.includes(day)}">${name}</button>`
             ).join('')}</div>` : ''}`;
     }
     if (part == null || part === 'times') {
         editor.querySelector('#times').innerHTML = `<div class="times">${draft.slots.map((slot, index) => `<div class="time-row">
-            <input type="time" value="${slot.time}" data-slot="${index}" data-field="time" dir="ltr" required aria-label="שעה ${index + 1}">
-            <label>${icon('bell')} התראה<input type="checkbox" data-slot="${index}" data-field="reminder" ${slot.reminder ? 'checked' : ''}></label>
-            ${draft.slots.length > 1 ? `<button class="icon-button secondary" type="button" data-action="remove-time" data-slot="${index}" aria-label="הסרת שעה ${index + 1}">${icon('close')}</button>` : ''}
+            <input type="time" value="${slot.time}" data-slot="${index}" data-field="time" required aria-label="Dose time ${index + 1}">
+            <label>${icon('bell')} Reminder<input type="checkbox" data-slot="${index}" data-field="reminder" ${slot.reminder ? 'checked' : ''}></label>
+            ${draft.slots.length > 1 ? `<button class="icon-button secondary" type="button" data-action="remove-time" data-slot="${index}" aria-label="Remove dose time ${index + 1}">${icon('close')}</button>` : ''}
             </div>`).join('')}</div>`;
     }
     if (part == null || part === 'look') editor.querySelector('#appearance').innerHTML = appearanceControls(palette, draft.look);
@@ -217,11 +217,11 @@ async function saveEditor(form) {
     const inputs = new FormData(form);
     const plan = { ...draft, name: inputs.get('name').trim(), notes: inputs.get('notes').trim() };
     if (!plan.name || !plan.days.length || plan.slots.some(slot => !slot.time)) {
-        editorError('מלאי שם, שעה ולפחות יום אחד.');
+        editorError('Enter a name, a time, and at least one day.');
         return;
     }
     if (new Set(plan.slots.map(slot => slot.time)).size !== plan.slots.length) {
-        editorError('לכל מנה של התרופה צריך לבחור שעה שונה.');
+        editorError('Choose a different time for each dose.');
         return;
     }
     const { id, ...version } = plan;
@@ -248,7 +248,7 @@ async function saveEditor(form) {
         }
     });
     editor.close();
-    toastText('נשמר');
+    toastText('Saved');
 }
 
 function editAction(button) {
@@ -283,7 +283,7 @@ function editAction(button) {
             break;
         case 'close-editor': editor.close(); break;
         case 'remove-med':
-            if (!confirm('להסיר את התרופה? המנות שכבר עברו יישארו בהיסטוריה.')) break;
+            if (!confirm('Remove this medication or vitamin? Past doses will stay in your history.')) break;
             void change(snapshot => {
                 const medication = snapshot.medications.find(item => item.id === draft.id);
                 const version = medication && activeVersion(medication);
@@ -298,11 +298,11 @@ async function connect(form) {
     try {
         await api('config', { key });
     } catch {
-        toastText('לא הצלחתי להתחבר. בדקי את הקוד ואת החיבור לאינטרנט.');
+        toastText('Couldn’t connect. Check the setup code and your internet connection.');
         return;
     }
     await change(snapshot => { snapshot.setupKey = key; });
-    toastText('החיבור שמור. עכשיו אפשר להפעיל התראות.');
+    toastText('Connected. You can now enable notifications.');
 }
 
 async function enableNotifications() {
@@ -360,8 +360,8 @@ document.addEventListener('click', event => {
         case 'reminder-snooze': void snooze(activeReminder).catch(() => toastText(statuses.storage)); break;
         case 'enable': void enableNotifications(); break;
         case 'test':
-            void api('test', { method: 'POST', body: {} }).then(() => toastText('התראת בדיקה נשלחה'))
-                .catch(() => toastText('לא הצלחתי לשלוח התראת בדיקה.'));
+            void api('test', { method: 'POST', body: {} }).then(() => toastText('Test notification sent'))
+                .catch(() => toastText('Couldn’t send a test notification.'));
             break;
     }
 });
@@ -412,5 +412,5 @@ try {
     if (pendingNotificationId) openReminder(pendingNotificationId);
     void sync();
 } catch {
-    main.innerHTML = '<h1>Pillon</h1><p class="notice">הנתונים אינם זמינים כרגע. נסי לפתוח את האפליקציה שוב.</p>';
+    main.innerHTML = '<h1>Pillon</h1><p class="notice">Your data is unavailable right now. Try reopening Pillon.</p>';
 }

@@ -77,7 +77,7 @@ export function localDoses(state, day, timeZone = timeZoneNow()) {
     for (const record of Object.values(state.records)) {
         if (record.taken && record.dose.day === day && !found.has(record.dose.id)) found.set(record.dose.id, record.dose);
     }
-    return [...found.values()].sort((a, b) => a.at - b.at || a.name.localeCompare(b.name, 'he') || a.id.localeCompare(b.id));
+    return [...found.values()].sort((a, b) => a.at - b.at || a.name.localeCompare(b.name, 'en-US') || a.id.localeCompare(b.id));
 }
 
 export function reminderSlots(state) {

@@ -68,7 +68,9 @@ async function sendPush(env, schedule, item) {
         .toString('base64url').slice(0, 32);
     const notification = {
         title: 'Pillon',
-        body: item.id === 'test' ? 'התראת בדיקה' : 'הגיע הזמן למנה שלך',
+        body: item.id === 'test' ? 'Test notification' : 'It’s time for your dose.',
+        lang: 'en-US',
+        dir: 'auto',
         navigate: url.href,
         tag,
         data: { id: item.id },

@@ -1,7 +1,7 @@
 import { localDoses } from './schedule.js';
 import { readState } from './storage.js';
 
-const cacheName = 'pillon-shell-v2';
+const cacheName = 'pillon-shell-v3';
 const shell = [
     './', './pillon.css', './app.js', './views.js', './schedule.js', './storage.js', './manifest.webmanifest',
     './assets/icons/icon-180.png', './assets/icons/icon-192.png', './assets/icons/icon-512.png',
@@ -55,17 +55,17 @@ self.addEventListener('push', event => {
         const url = appURL(proposal?.navigate);
         const id = url.searchParams.get('dose') ?? proposal?.data?.id;
         let title = proposal?.title ?? 'Pillon';
-        let body = proposal?.body ?? 'פתחי את Pillon כדי לראות את המנות שלך.';
+        let body = proposal?.body ?? 'Open Pillon to see your doses.';
         try {
             if (id && /^[0-9a-f-]{36}\.\d{4}-\d{2}-\d{2}$/i.test(id)) {
                 const state = await readState();
                 const dose = localDoses(state, id.slice(-10)).find(entry => entry.id === id);
                 if (dose && !state.records[id]?.taken) title = dose.name;
-                if (state.records[id]?.taken) body = 'המנה כבר סומנה כלקחתי.';
+                if (state.records[id]?.taken) body = 'This dose is already marked as taken.';
             }
         } catch { /* Keep the generic text if local data is temporarily unavailable. */ }
         await self.registration.showNotification(title, {
-            body, lang: 'he', dir: 'rtl', tag: proposal?.tag,
+            body, lang: 'en-US', dir: 'auto', tag: proposal?.tag,
             icon: new URL('./assets/icons/icon-192.png', root).href,
             navigate: url.href, data: { url: url.href },
         });
