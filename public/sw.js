@@ -1,0 +1,86 @@
+import { localDoses } from './schedule.js';
+import { readState } from './storage.js';
+
+const cacheName = 'pillon-shell-v2';
+const shell = [
+    './', './pillon.css', './app.js', './views.js', './schedule.js', './storage.js', './manifest.webmanifest',
+    './assets/icons/icon-180.png', './assets/icons/icon-192.png', './assets/icons/icon-512.png',
+    './assets/pills/palette.json',
+];
+const root = new URL(self.registration.scope);
+
+self.addEventListener('install', event => {
+    event.waitUntil((async () => {
+        const cache = await caches.open(cacheName);
+        const { shapes } = await fetch('./assets/pills/palette.json', { cache: 'reload' }).then(response => response.json());
+        const art = shapes.flatMap(shape => shape.colors.map(color => './assets/pills/' + color.file));
+        await cache.addAll([...shell, ...art].map(path => new Request(new URL(path, root), { cache: 'reload' })));
+    })());
+});
+
+self.addEventListener('activate', event => {
+    event.waitUntil((async () => {
+        for (const key of await caches.keys()) {
+            if (key.startsWith('pillon-shell-') && key !== cacheName) await caches.delete(key);
+        }
+        await self.clients.claim();
+    })());
+});
+
+self.addEventListener('fetch', event => {
+    const request = event.request;
+    const url = new URL(request.url);
+    if (request.method !== 'GET' || url.origin !== root.origin || url.pathname.startsWith('/api/')) return;
+    event.respondWith((async () => {
+        try {
+            return await fetch(request);
+        } catch {
+            const cache = await caches.open(cacheName);
+            return await cache.match(request.mode === 'navigate' ? root.href : request) ?? Response.error();
+        }
+    })());
+});
+
+function appURL(value) {
+    const url = new URL(value ?? root.href, root);
+    return url.origin === root.origin && url.pathname === root.pathname ? url : root;
+}
+
+self.addEventListener('push', event => {
+    event.waitUntil((async () => {
+        let proposal = event.notification;
+        if (!proposal && event.data) {
+            try { proposal = event.data.json().notification; } catch { /* The fallback is displayed below. */ }
+        }
+        const url = appURL(proposal?.navigate);
+        const id = url.searchParams.get('dose') ?? proposal?.data?.id;
+        let title = proposal?.title ?? 'Pillon';
+        let body = proposal?.body ?? 'פתחי את Pillon כדי לראות את המנות שלך.';
+        try {
+            if (id && /^[0-9a-f-]{36}\.\d{4}-\d{2}-\d{2}$/i.test(id)) {
+                const state = await readState();
+                const dose = localDoses(state, id.slice(-10)).find(entry => entry.id === id);
+                if (dose && !state.records[id]?.taken) title = dose.name;
+                if (state.records[id]?.taken) body = 'המנה כבר סומנה כלקחתי.';
+            }
+        } catch { /* Keep the generic text if local data is temporarily unavailable. */ }
+        await self.registration.showNotification(title, {
+            body, lang: 'he', dir: 'rtl', tag: proposal?.tag,
+            icon: new URL('./assets/icons/icon-192.png', root).href,
+            navigate: url.href, data: { url: url.href },
+        });
+    })());
+});
+
+self.addEventListener('notificationclick', event => {
+    event.notification.close();
+    event.waitUntil((async () => {
+        const target = appURL(event.notification.data?.url ?? event.notification.navigate);
+        const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+        const client = windows.find(window => new URL(window.url).origin === root.origin);
+        if (!client) { await self.clients.openWindow(target.href); return; }
+        await client.focus();
+        const id = target.searchParams.get('dose');
+        if (id) client.postMessage({ type: 'open-dose', id });
+    })());
+});

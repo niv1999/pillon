@@ -1,0 +1,199 @@
+{
+    "pixelSize":  192,
+    "shapes":  [
+                   {
+                       "id":  "round-tablet",
+                       "colors":  [
+                                      {
+                                          "id":  "rose",
+                                          "file":  "round-tablet/rose.png",
+                                          "swatches":  [
+                                                           "#EC8D85"
+                                                       ]
+                                      },
+                                      {
+                                          "id":  "ivory",
+                                          "file":  "round-tablet/ivory.png",
+                                          "swatches":  [
+                                                           "#FDF2DD"
+                                                       ]
+                                      },
+                                      {
+                                          "id":  "lilac",
+                                          "file":  "round-tablet/lilac.png",
+                                          "swatches":  [
+                                                           "#DAB2D4"
+                                                       ]
+                                      },
+                                      {
+                                          "id":  "mint",
+                                          "file":  "round-tablet/mint.png",
+                                          "swatches":  [
+                                                           "#BEE2C9"
+                                                       ]
+                                      },
+                                      {
+                                          "id":  "sky-blue",
+                                          "file":  "round-tablet/sky-blue.png",
+                                          "swatches":  [
+                                                           "#ADCCDE"
+                                                       ]
+                                      },
+                                      {
+                                          "id":  "butter-yellow",
+                                          "file":  "round-tablet/butter-yellow.png",
+                                          "swatches":  [
+                                                           "#FEDF98"
+                                                       ]
+                                      }
+                                  ]
+                   },
+                   {
+                       "id":  "oblong-tablet",
+                       "colors":  [
+                                      {
+                                          "id":  "peach",
+                                          "file":  "oblong-tablet/peach.png",
+                                          "swatches":  [
+                                                           "#FEBF82"
+                                                       ]
+                                      },
+                                      {
+                                          "id":  "soft-rose",
+                                          "file":  "oblong-tablet/soft-rose.png",
+                                          "swatches":  [
+                                                           "#FCC1BC"
+                                                       ]
+                                      },
+                                      {
+                                          "id":  "ivory",
+                                          "file":  "oblong-tablet/ivory.png",
+                                          "swatches":  [
+                                                           "#FDEFD9"
+                                                       ]
+                                      },
+                                      {
+                                          "id":  "mint",
+                                          "file":  "oblong-tablet/mint.png",
+                                          "swatches":  [
+                                                           "#C5E9CC"
+                                                       ]
+                                      },
+                                      {
+                                          "id":  "sky-blue",
+                                          "file":  "oblong-tablet/sky-blue.png",
+                                          "swatches":  [
+                                                           "#C3DAE9"
+                                                       ]
+                                      },
+                                      {
+                                          "id":  "lilac",
+                                          "file":  "oblong-tablet/lilac.png",
+                                          "swatches":  [
+                                                           "#E3C6E4"
+                                                       ]
+                                      }
+                                  ]
+                   },
+                   {
+                       "id":  "capsule",
+                       "colors":  [
+                                      {
+                                          "id":  "coral-yellow",
+                                          "file":  "capsule/coral-yellow.png",
+                                          "swatches":  [
+                                                           "#F5785B",
+                                                           "#FDDD96"
+                                                       ]
+                                      },
+                                      {
+                                          "id":  "red-ivory",
+                                          "file":  "capsule/red-ivory.png",
+                                          "swatches":  [
+                                                           "#F06668",
+                                                           "#FEF7EB"
+                                                       ]
+                                      },
+                                      {
+                                          "id":  "blue-white",
+                                          "file":  "capsule/blue-white.png",
+                                          "swatches":  [
+                                                           "#708FCC",
+                                                           "#FDF7ED"
+                                                       ]
+                                      },
+                                      {
+                                          "id":  "green-cream",
+                                          "file":  "capsule/green-cream.png",
+                                          "swatches":  [
+                                                           "#9DBC78",
+                                                           "#FEEECF"
+                                                       ]
+                                      },
+                                      {
+                                          "id":  "violet-lilac",
+                                          "file":  "capsule/violet-lilac.png",
+                                          "swatches":  [
+                                                           "#B28ECD",
+                                                           "#F7E4EF"
+                                                       ]
+                                      },
+                                      {
+                                          "id":  "pink-ivory",
+                                          "file":  "capsule/pink-ivory.png",
+                                          "swatches":  [
+                                                           "#EF8E93",
+                                                           "#FEF1DC"
+                                                       ]
+                                      }
+                                  ]
+                   },
+                   {
+                       "id":  "softgel",
+                       "colors":  [
+                                      {
+                                          "id":  "apricot",
+                                          "file":  "softgel/apricot.png",
+                                          "swatches":  [
+                                                           "#FDB05B"
+                                                       ]
+                                      },
+                                      {
+                                          "id":  "teal",
+                                          "file":  "softgel/teal.png",
+                                          "swatches":  [
+                                                           "#59B7AA"
+                                                       ]
+                                      },
+                                      {
+                                          "id":  "berry-pink",
+                                          "file":  "softgel/berry-pink.png",
+                                          "swatches":  [
+                                                           "#FD8F9D"
+                                                       ]
+                                      },
+                                      {
+                                          "id":  "celadon",
+                                          "file":  "softgel/celadon.png",
+                                          "swatches":  [
+                                                           "#C7DCB1"
+                                                       ]
+                                      },
+                                      {
+                                          "id":  "lavender",
+                                          "file":  "softgel/lavender.png",
+                                          "swatches":  [
+                                                           "#E1C4E4"
+                                                       ]
+                                      },
+                                      {
+                                          "id":  "ocean-blue",
+                                          "file":  "softgel/ocean-blue.png",
+                                          "swatches":  [
+                                                           "#89BFE2"
+                                                       ]
+                                      }
+                                  ]
+                   }
+               ]
+}
