@@ -13,15 +13,15 @@ function json(value, status = 200) {
     return Response.json(value, { status, headers: { 'Cache-Control': 'no-store' } });
 }
 
-async function authenticated(request, env) {
+async function reminderProfile(request, env) {
     const auth = request.headers.get('Authorization') ?? '';
-    if (!env.PILLON_SETUP_KEY || auth.length > 200 || !auth.startsWith('Bearer ')) return false;
+    if (!auth.startsWith('Bearer ') || auth.length > 200) return null;
     const enc = new TextEncoder();
-    const [a, b] = await Promise.all([
-        crypto.subtle.digest('SHA-256', enc.encode(auth.slice(7))),
-        crypto.subtle.digest('SHA-256', enc.encode(env.PILLON_SETUP_KEY)),
-    ]);
-    return crypto.subtle.timingSafeEqual(a, b);
+    const digest = value => crypto.subtle.digest('SHA-256', enc.encode(value));
+    const input = await digest(auth.slice(7));
+    if (crypto.subtle.timingSafeEqual(input, await digest(env.PILLON_SETUP_KEY))) return 'pillon-owner';
+    if (env.PILLON_TEST_KEY && crypto.subtle.timingSafeEqual(input, await digest(env.PILLON_TEST_KEY))) return 'pillon-test';
+    return null;
 }
 
 function cleanSubscription(subscription) {
@@ -193,15 +193,23 @@ export class DeviceReminders extends DurableObject {
 
 export default {
     async fetch(request, env) {
-        const path = new URL(request.url).pathname;
-        if (!path.startsWith('/api/')) return env.ASSETS.fetch(request);
+        const url = new URL(request.url);
+        const path = url.pathname;
+        if (!path.startsWith('/api/')) {
+            if (path === '/' && url.origin === env.PILLON_LEGACY_ORIGIN && env.PILLON_PUBLIC_ORIGIN &&
+                !url.searchParams.has('legacy') && !url.searchParams.has('dose')) {
+                return new Response(null, { status: 302, headers: { Location: env.PILLON_PUBLIC_ORIGIN, 'Cache-Control': 'no-store' } });
+            }
+            return env.ASSETS.fetch(request);
+        }
         if (!env.PILLON_SETUP_KEY || !env.VAPID_PUBLIC_KEY || !env.VAPID_PRIVATE_KEY || !env.VAPID_SUBJECT) {
             return json({ error: 'Push has not been configured' }, 503);
         }
-        if (!await authenticated(request, env)) return json({ error: 'Invalid setup key' }, 401);
+        const profile = await reminderProfile(request, env);
+        if (!profile) return json({ error: 'Invalid setup key' }, 401);
         if (path === '/api/config' && request.method === 'GET') return json({ publicKey: env.VAPID_PUBLIC_KEY });
         if ((path === '/api/schedule' && request.method === 'PUT') || (path === '/api/test' && request.method === 'POST')) {
-            return env.REMINDERS.get(env.REMINDERS.idFromName('pillon-owner')).fetch(request);
+            return env.REMINDERS.get(env.REMINDERS.idFromName(profile)).fetch(request);
         }
         return json({ error: 'Not found' }, 404);
     },

@@ -60,9 +60,12 @@ export function localDoses(state, day, timeZone = timeZoneNow()) {
     const found = new Map();
     const start = atLocalTime(day, '00:00', timeZone);
     const end = atLocalTime(shiftDay(day, 1), '00:00', timeZone);
+    const dayOfWeek = weekday(day);
     for (const med of state.medications) {
-        for (const version of med.versions) {
-            if (version.from >= end || (version.until ?? Infinity) <= start || !version.days.includes(weekday(day))) continue;
+        const versions = med.versions.filter(version => version.from < end && (version.until ?? Infinity) > start);
+        if (!versions.at(-1)?.days.includes(dayOfWeek)) continue;
+        for (const version of versions) {
+            if (!version.days.includes(dayOfWeek)) continue;
             for (const slot of version.slots) {
                 const at = atLocalTime(day, slot.time, timeZone);
                 if (at < Math.max(version.from, slot.from ?? 0) || at >= (version.until ?? Infinity) || at >= end) continue;
@@ -119,7 +122,8 @@ export function upcoming(schedule, now, delivered = {}, earliest = now) {
             if (at >= slot.from) add(id, slot.id, records.get(id)?.snooze ?? at);
         }
         for (const record of records.values()) {
-            if (record.slot === slot.id && record.snooze && !result.has(record.id)) add(record.id, slot.id, record.snooze);
+            if (record.slot !== slot.id || !record.snooze || result.has(record.id)) continue;
+            if (slot.days.includes(weekday(record.id.slice(-10)))) add(record.id, slot.id, record.snooze);
         }
     }
     return [...result.values()].sort((a, b) => a.fire - b.fire || a.id.localeCompare(b.id));

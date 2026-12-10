@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
+    "deploy:pages": "wrangler pages deploy --cwd pages --branch main",
     "check": "node --test scripts/check.mjs",
     "keys": "node scripts/keys.mjs"
   },

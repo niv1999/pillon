@@ -23,7 +23,9 @@ export const esc = (value = '') => String(value).replace(/[&<>"']/g, char => ({ 
 export const dateLabel = (day, format) => new Intl.DateTimeFormat('en-US', { ...format, timeZone: 'UTC' }).format(new Date(day + 'T12:00:00Z'));
 const clock = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', hour: 'numeric', minute: '2-digit', hour12: true });
 export const formatTime = time => clock.format(new Date('1970-01-01T' + time + ':00Z'));
-export const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const fullWeekdays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+export const weekdays = fullWeekdays.map(name => name.slice(0, 3));
+const dayList = new Intl.ListFormat('en-US', { type: 'conjunction', style: 'short' });
 export const firstLook = { shape: 'round-tablet', color: 'rose' };
 const formats = { full: { weekday: 'long', day: 'numeric', month: 'long' }, short: { day: 'numeric', month: 'short' } };
 const colorNames = {
@@ -50,16 +52,17 @@ export function tabs(active) {
 }
 
 const add = () => `<button type="button" class="icon-button" data-action="new" aria-label="Add a medication or vitamin">${icon('plus')}</button>`;
-const head = (title, sub = '', trailing = '') => `<header class="head"><div><span dir="ltr" class="wordmark">Pillon</span>
+const head = (title, sub = '', trailing = '') => `<header class="head"><div><span dir="ltr" class="wordmark">
+    <img class="brand-mark" src="./assets/icons/brand-mark.png" alt="">Pillon</span>
     <h1>${title}</h1>${sub ? `<p class="sub">${sub}</p>` : ''}</div>${trailing}</header>`;
 const progress = (taken, total) => `<div aria-hidden="true" class="progress ${taken && taken === total ? 'full' : ''}">
     <span style="width:${total ? Math.round(taken / total * 100) : 0}%"></span></div>`;
 const countTaken = (doses, model) => doses.filter(dose => model.records[dose.id]?.taken).length;
 
-function noDoses(palette, today, emptyMedications = false) {
+function emptyCard(palette, title, showAdd = false) {
     return `<div class="card empty">${pill(palette, { shape: 'softgel', color: 'apricot' })}
-        <h2>${emptyMedications ? 'No medications yet' : today ? 'No doses today' : 'No doses that day'}</h2>
-        ${today ? '<button class="primary" data-action="new">Add a medication or vitamin</button>' : ''}
+        <h2>${title}</h2>
+        ${showAdd ? '<button class="primary" data-action="new">Add a medication or vitamin</button>' : ''}
         </div>`;
 }
 
@@ -94,7 +97,7 @@ export function todayView(palette, state, syncStatus, today) {
         <h2 class="hero-title">Today's doses</h2><p class="hero-count">${taken} of ${doses.length}</p>
         ${progress(taken, doses.length)}</div>${pill(palette, firstLook, 'hero-image')}</section>` +
         (syncStatus.error ? `<p class="section notice">${esc(syncStatus.error)}</p>` : '') +
-        (doses.length ? doseList(palette, state, doses, true) : `<section class="section">${noDoses(palette, true)}</section>`);
+        (doses.length ? doseList(palette, state, doses, true) : `<section class="section">${emptyCard(palette, 'No doses today', true)}</section>`);
 }
 
 export function weekView(palette, state, today, selected) {
@@ -118,7 +121,13 @@ export function weekView(palette, state, today, selected) {
         <div class="week-grid">${days}</div><div class="day-heading split">
         <h2>${selected === today ? 'Today' : dateLabel(selected, formats.full)}</h2>
         ${doses.length ? `<span class="mini">${taken} of ${doses.length}</span>` : ''}</div>
-        ${doses.length ? doseList(palette, state, doses, selected <= today) : noDoses(palette, false)}`;
+        ${doses.length ? doseList(palette, state, doses, selected <= today) : emptyCard(palette, 'No doses that day')}`;
+}
+
+function daysLabel(days) {
+    if (days.length === 7) return 'Every day';
+    if (days.length === 1) return fullWeekdays[days[0]];
+    return dayList.format(weekdays.filter((_, index) => days.includes(index)));
 }
 
 export function medicationsView(palette, active) {
@@ -126,10 +135,10 @@ export function medicationsView(palette, active) {
         (active.length ? `<div class="flow">${active.map(({ id, version }) => `
         <button class="medication" data-action="edit" data-id="${id}">
             ${pill(palette, version.look)}<span class="dose-copy"><strong><bdi>${esc(version.name)}</bdi></strong>
-            <span class="mini">${version.kind === 'vitamin' ? 'Vitamin' : 'Medication'} · ${version.days.length === 7 ? 'Every day' : 'Selected days'} ·
+            <span class="mini">${version.kind === 'vitamin' ? 'Vitamin' : 'Medication'} · ${daysLabel(version.days)} ·
             ${[...version.slots].sort((a, b) => a.time.localeCompare(b.time)).map(slot => formatTime(slot.time)).join(', ')}</span></span>
             ${icon('edit')}
-        </button>`).join('')}</div>` : noDoses(palette, true, true));
+        </button>`).join('')}</div>` : emptyCard(palette, 'No medications yet', true));
 }
 
 export function settingsView(state, status) {
@@ -145,7 +154,8 @@ export function settingsView(state, status) {
         ${connected ? '<p class="notice installed">Notifications are on</p>' : ''}
         ${blocked ? '<p class="notice">Allow notifications for Pillon in your device settings to receive reminders.</p>' : ''}
         ${!state.setupKey && (!ios || installed) ? `<form id="connect-form" class="flow"><label class="field">One-time setup code
-        <input class="setup-input" name="key" dir="ltr" type="password" required autocomplete="off" placeholder="Paste the setup code"></label>
+        <input class="setup-input" name="key" dir="ltr" type="password" required autocomplete="off" aria-describedby="setup-code-help" placeholder="Paste the setup code"></label>
+        <p class="mini" id="setup-code-help">Use the private code shared by the person who set up Pillon for you.</p>
         <button class="primary" type="submit">Connect</button></form>` : ''}
         ${state.setupKey && available && !blocked ? `<div class="cluster settings-actions">
         <button class="primary" data-action="enable">${state.subscription ? 'Reconnect' : 'Enable notifications'}</button>
@@ -163,9 +173,8 @@ export function appearanceControls(palette, look) {
     <div class="shapes" aria-label="Pill shape">${palette.shapes.map(shape => `<button type="button" class="chip shape" data-action="shape"
       data-shape="${shape.id}" aria-pressed="${look.shape === shape.id}">${pill(palette, { shape: shape.id, color: shape.colors[0].id })}
       <span>${shapeNames[shape.id]}</span></button>`).join('')}</div>
-    <div class="carousel" aria-label="Pill colors">${selected?.colors.map(color => `<button type="button" class="chip swatch-card" data-action="color"
-      data-color="${color.id}" aria-pressed="${look.color === color.id}">${pill(palette, { shape: selected.id, color: color.id })}
-      <span>${colorNames[color.id] ?? color.id}</span></button>`).join('') ?? ''}</div>`;
+    <div class="color-grid" role="group" aria-label="Pill colors">${selected?.colors.map(color => `<button type="button" class="chip swatch-card" data-action="color"
+      data-color="${color.id}" aria-label="${esc(colorNames[color.id] ?? color.id)}" aria-pressed="${look.color === color.id}">${pill(palette, { shape: selected.id, color: color.id })}</button>`).join('') ?? ''}</div>`;
 }
 
 export const currentDay = () => dayKey();

@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { atLocalTime, emptyState, localDoses, prune, upcoming, reminderPayload } from '../public/schedule.js';
-import { formatTime, todayView } from '../public/views.js';
+import { formatTime, medicationsView, todayView } from '../public/views.js';
 
 const zone = 'Asia/Jerusalem';
 const takeDay = '2026-12-10';
@@ -66,6 +66,28 @@ test('a disabled reminder remains on the checklist, and removing an item keeps p
     plan.until = at(takeDay, '09:00');
     assert.equal(localDoses(state, takeDay, zone).length, 1);
     assert.equal(localDoses(state, '2026-12-11', zone).length, 0);
+});
+
+test('a Thursday-to-Friday edit removes the earlier unchecked Thursday dose and its snooze', () => {
+    const { state, plan, id } = fixture();
+    const atEdit = at(takeDay, '12:00');
+    const friday = '2026-12-11';
+    plan.from = at('2026-12-01', '00:00');
+    plan.days = [4];
+    const [thursdayDose] = localDoses(state, takeDay, zone);
+    state.records[thursdayDose.id] = { dose: thursdayDose, taken: null, snooze: at(takeDay, '12:15') };
+    plan.until = atEdit;
+    const revised = { ...plan, from: atEdit, until: null, days: [5] };
+    state.medications[0].versions.push(revised);
+
+    assert.deepEqual(localDoses(state, takeDay, zone), []);
+    assert.equal(localDoses(state, '2026-12-03', zone).length, 1);
+    assert.equal(localDoses(state, friday, zone).length, 1);
+    assert.equal(upcoming(reminderPayload(state, zone, atEdit), atEdit)[0].fire, at(friday, '08:00'));
+    assert.match(medicationsView({ shapes: [] }, [{ id, version: revised }]), /Medication · Friday ·/);
+
+    state.records[thursdayDose.id].taken = at(takeDay, '08:00');
+    assert.deepEqual(localDoses(state, takeDay, zone).map(dose => dose.id), [thursdayDose.id]);
 });
 
 test('history expires after one calendar year', () => {
