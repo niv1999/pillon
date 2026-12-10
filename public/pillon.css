@@ -130,6 +130,7 @@ dialog { width: min(calc(100% - 20px), 520px); max-height: min(92dvh, 900px); ov
 dialog::backdrop { background: #33263470; }
 .dialog-body { padding: 17px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .dialog-head { display: flex; justify-content: space-between; align-items: center; padding: 12px 17px; background: var(--paper); border-block-end: 1px solid var(--line); position: sticky; top: 0; z-index: 1; }
+#editor-title:focus { outline: none; }
 .dialog-save { border-block-start: 1px solid var(--line); padding: 10px 17px max(10px, env(safe-area-inset-bottom)); display: flex; gap: 7px; justify-content: space-between; background: var(--paper); position: sticky; bottom: 0; }
 .dialog-save .primary { min-width: 116px; margin-inline-start: auto; }
 .field { display: grid; gap: 6px; font-weight: 690; }

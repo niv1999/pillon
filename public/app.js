@@ -169,11 +169,11 @@ function openEditor(id) {
         days: [0, 1, 2, 3, 4, 5, 6], slots: [{ id: crypto.randomUUID(), time: '08:00', reminder: true }],
     };
     editor.innerHTML = `<form id="med-form">
-        <header class="dialog-head"><h2 id="editor-title">${existing ? 'Edit medication or vitamin' : 'Add medication or vitamin'}</h2>
+        <header class="dialog-head"><h2 id="editor-title" tabindex="-1" autofocus>${existing ? 'Edit medication or vitamin' : 'Add medication or vitamin'}</h2>
         <button class="icon-button secondary" type="button" data-action="close-editor" aria-label="Close">${icon('close')}</button></header>
         <div class="dialog-body">
         <section class="card flow"><label class="field">Name<input name="name" dir="auto" value="${esc(draft.name)}" required maxlength="90" placeholder="Medication or vitamin name"></label>
-        <div class="cluster" id="kinds"></div><label class="field">Notes <span class="mini">Optional</span><textarea name="notes" dir="auto" maxlength="500" placeholder="A note for yourself">${esc(draft.notes)}</textarea></label></section>
+        <div class="cluster" id="kinds"></div><label class="field">Notes (optional)<textarea name="notes" dir="auto" maxlength="500" placeholder="A note for yourself">${esc(draft.notes)}</textarea></label></section>
         <section class="card flow"><h3>Days and times</h3><div id="frequencies"></div><div id="times"></div>
         <button class="text-button" type="button" data-action="add-time">+ Add a time</button></section>
         <section class="card"><h3>Appearance</h3><div id="appearance"></div></section>
