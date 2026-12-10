@@ -176,7 +176,7 @@ function openEditor(id) {
         <div class="cluster" id="kinds"></div><label class="field">Notes <span class="mini">Optional</span><textarea name="notes" dir="auto" maxlength="500" placeholder="A note for yourself">${esc(draft.notes)}</textarea></label></section>
         <section class="card flow"><h3>Days and times</h3><div id="frequencies"></div><div id="times"></div>
         <button class="text-button" type="button" data-action="add-time">+ Add a time</button></section>
-        <section class="card"><h3>Pill appearance</h3><div id="appearance"></div></section>
+        <section class="card"><h3>Appearance</h3><div id="appearance"></div></section>
         <p class="notice" id="editor-error" role="alert" hidden></p></div>
         <footer class="dialog-save">${existing ? '<button class="danger" type="button" data-action="remove-med">Remove</button>' : ''}
         <button class="primary" type="submit">Save</button></footer></form>`;

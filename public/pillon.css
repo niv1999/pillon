@@ -151,7 +151,8 @@ dialog::backdrop { background: #33263470; }
 
 .look-preview { display: grid; place-items: center; background: linear-gradient(135deg, #f9e8dc, #f8e6ef); margin-block-start: 8px; border-radius: 16px; min-height: 108px; }
 .look-preview img { height: 105px; width: 105px; }
-.shapes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; margin-block: 9px; }
+.shapes { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; margin-block: 9px; }
+.shapes .shape { flex: 1 1 51px; }
 .shape { display: grid; place-items: center; min-width: 0; padding-inline: 2px; font-size: clamp(.72rem, 2.8vw, .8rem); }
 .shape .pill { width: 32px; height: 32px; }
 .color-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin-block-start: 9px; }

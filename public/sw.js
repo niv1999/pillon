@@ -1,7 +1,7 @@
 import { localDoses } from './schedule.js';
 import { readState } from './storage.js';
 
-const cacheName = 'pillon-shell-v9';
+const cacheName = 'pillon-shell-v10';
 const shell = [
     './', './pillon.css', './app.js', './views.js', './schedule.js', './storage.js', './mascot.js', './manifest.webmanifest',
     './assets/icons/icon-180.png?v=2', './assets/icons/icon-192.png?v=2', './assets/icons/icon-512.png?v=2', './assets/icons/brand-mark.png?v=2',
@@ -56,15 +56,17 @@ self.addEventListener('push', event => {
         if (!proposal && event.data) {
             try { proposal = event.data.json().notification; } catch { /* The fallback is displayed below. */ }
         }
-        const url = appURL(proposal?.navigate);
+        const url = new URL(appURL(proposal?.navigate));
         const id = url.searchParams.get('dose') ?? proposal?.data?.id;
+        const isDose = typeof id === 'string' && /^[0-9a-f-]{36}\.\d{4}-\d{2}-\d{2}$/i.test(id);
+        if (isDose || id === 'test') url.searchParams.set('dose', id);
         let title = proposal?.title ?? 'Pillon';
         let body = proposal?.body ?? 'Open Pillon to see your doses.';
         try {
-            if (id && /^[0-9a-f-]{36}\.\d{4}-\d{2}-\d{2}$/i.test(id)) {
+            if (isDose) {
                 const state = await readState();
                 const dose = localDoses(state, id.slice(-10)).find(entry => entry.id === id);
-                if (dose && !state.records[id]?.taken) title = dose.name;
+                if (dose) title = dose.name;
                 if (state.records[id]?.taken) body = 'This dose is already marked as taken.';
             }
         } catch { /* Keep the generic text if local data is temporarily unavailable. */ }

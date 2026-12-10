@@ -133,10 +133,10 @@ test('history expires after one calendar year', () => {
     assert.equal(localDoses(state, oldDose.day, zone).length, 0);
 });
 
-test('the picker includes four shapes with six transparent 192px images per shape', async () => {
+test('the picker includes five shapes with six transparent 192px images per shape', async () => {
     const root = new URL('../public/assets/pills/', import.meta.url);
     const palette = JSON.parse(await readFile(new URL('palette.json', root), 'utf8'));
-    assert.equal(palette.shapes.length, 4);
+    assert.equal(palette.shapes.length, 5);
     for (const shape of palette.shapes) {
         assert.equal(shape.colors.length, 6);
         for (const color of shape.colors) {
@@ -146,7 +146,8 @@ test('the picker includes four shapes with six transparent 192px images per shap
             assert.equal(asset[25], 6);
         }
     }
-    assert.equal(palette.shapes.at(-1).colors[1].id, 'teal');
+    assert.equal(palette.shapes.find(shape => shape.id === 'softgel').colors[1].id, 'teal');
+    assert.equal(palette.shapes.at(-1).id, 'syringe');
 });
 
 test('the English checklist keeps Hebrew names and notes distinct from the surrounding UI', () => {

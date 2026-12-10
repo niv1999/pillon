@@ -35,7 +35,7 @@ const colorNames = {
     apricot: 'Apricot', teal: 'Teal', 'berry-pink': 'Berry pink', celadon: 'Light green',
     lavender: 'Lavender', 'ocean-blue': 'Ocean blue',
 };
-export const shapeNames = { 'round-tablet': 'Round', 'oblong-tablet': 'Oblong', capsule: 'Capsule', softgel: 'Softgel' };
+export const shapeNames = { 'round-tablet': 'Round', 'oblong-tablet': 'Oblong', capsule: 'Capsule', softgel: 'Softgel', syringe: 'Syringe' };
 
 export function pill(palette, look = firstLook, className = '') {
     const shape = palette.shapes.find(item => item.id === look.shape) ?? palette.shapes[0];
@@ -226,10 +226,10 @@ export function settingsView(state, status) {
 export function appearanceControls(palette, look) {
     const selected = palette.shapes.find(shape => shape.id === look.shape) ?? palette.shapes[0];
     return `<div class="look-preview" id="look-preview">${pill(palette, look)}</div>
-    <div class="shapes" aria-label="Pill shape">${palette.shapes.map(shape => `<button type="button" class="chip shape" data-action="shape"
+    <div class="shapes" role="group" aria-label="Medication shape">${palette.shapes.map(shape => `<button type="button" class="chip shape" data-action="shape"
       data-shape="${shape.id}" aria-pressed="${look.shape === shape.id}">${pill(palette, { shape: shape.id, color: shape.colors[0].id })}
       <span>${shapeNames[shape.id]}</span></button>`).join('')}</div>
-    <div class="color-grid" role="group" aria-label="Pill colors">${selected?.colors.map(color => `<button type="button" class="chip swatch-card" data-action="color"
+    <div class="color-grid" role="group" aria-label="Appearance colors">${selected?.colors.map(color => `<button type="button" class="chip swatch-card" data-action="color"
       data-color="${color.id}" aria-label="${esc(colorNames[color.id] ?? color.id)}" aria-pressed="${look.color === color.id}">${pill(palette, { shape: selected.id, color: color.id })}</button>`).join('') ?? ''}</div>`;
 }
 

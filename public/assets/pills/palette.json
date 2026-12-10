@@ -194,6 +194,17 @@
                                                        ]
                                       }
                                   ]
+                   },
+                   {
+                       "id": "syringe",
+                       "colors": [
+                           { "id": "rose", "file": "syringe/rose.png", "swatches": ["#EC8D85"] },
+                           { "id": "lilac", "file": "syringe/lilac.png", "swatches": ["#C6A3DA"] },
+                           { "id": "mint", "file": "syringe/mint.png", "swatches": ["#9ED1AE"] },
+                           { "id": "sky-blue", "file": "syringe/sky-blue.png", "swatches": ["#93C7E6"] },
+                           { "id": "butter-yellow", "file": "syringe/butter-yellow.png", "swatches": ["#F6D27A"] },
+                           { "id": "peach", "file": "syringe/peach.png", "swatches": ["#F4AE79"] }
+                       ]
                    }
                ]
 }
