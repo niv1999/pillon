@@ -52,8 +52,8 @@ export function tabs(active) {
 }
 
 const add = () => `<button type="button" class="icon-button" data-action="new" aria-label="Add a medication or vitamin">${icon('plus')}</button>`;
-const head = (title, sub = '', trailing = '') => `<header class="head"><div><span dir="ltr" class="wordmark">
-    <img class="brand-mark" src="./assets/icons/brand-mark.png?v=2" alt="">Pillon</span>
+const head = (title, sub = '', trailing = '') => `<header class="head"><div><span dir="ltr" class="wordmark">Pillon
+    <img class="brand-mark" src="./assets/icons/brand-mark.png?v=2" alt=""></span>
     <h1>${title}</h1>${sub ? `<p class="sub">${sub}</p>` : ''}</div>${trailing}</header>`;
 const progress = (taken, total) => `<div aria-hidden="true" class="progress ${taken && taken === total ? 'full' : ''}">
     <span style="width:${total ? Math.round(taken / total * 100) : 0}%"></span></div>`;

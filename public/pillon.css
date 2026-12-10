@@ -41,7 +41,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 main { padding: max(24px, env(safe-area-inset-top)) 22px calc(113px + env(safe-area-inset-bottom)); min-block-size: 100dvh; }
 .head { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-block-end: 20px; }
 .wordmark { font-size: 1.05rem; font-weight: 850; letter-spacing: -.045em; color: var(--plum); margin-block-end: 3px; display: inline-flex; align-items: center; gap: 5px; }
-.brand-mark { inline-size: 1.25em; block-size: 1em; object-fit: contain; }
+.brand-mark { inline-size: 1.55em; block-size: 1.05em; object-fit: contain; }
 h1 { font-size: clamp(2rem, 8vw, 2.5rem); font-weight: 850; line-height: 1.12; letter-spacing: -.045em; }
 h2 { font-size: 1.18rem; font-weight: 800; }
 h3 { font-size: 1.03rem; font-weight: 800; }
