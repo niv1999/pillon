@@ -55,9 +55,15 @@ const add = () => `<button type="button" class="icon-button" data-action="new" a
 const head = (title, sub = '', trailing = '') => `<header class="head"><div><span dir="ltr" class="wordmark">Pillon
     <img class="brand-mark" src="./assets/icons/brand-mark.png?v=2" alt=""></span>
     <h1>${title}</h1>${sub ? `<p class="sub">${sub}</p>` : ''}</div>${trailing}</header>`;
-const progress = (taken, total) => `<div aria-hidden="true" class="progress ${taken && taken === total ? 'full' : ''}">
-    <span style="width:${total ? Math.round(taken / total * 100) : 0}%"></span></div>`;
+const progressWidth = (taken, total) => (total ? Math.round(taken / total * 100) : 0) + '%';
+const allTaken = (taken, total) => taken > 0 && taken === total;
+const progress = (taken, total) => `<div aria-hidden="true" class="progress ${allTaken(taken, total) ? 'full' : ''}">
+    <span style="width:${progressWidth(taken, total)}"></span></div>`;
 const countTaken = (doses, model) => doses.filter(dose => model.records[dose.id]?.taken).length;
+const doseStatus = (done, canChange) => done ? 'Taken' : canChange ? 'Mark as taken' : 'Scheduled';
+const countLabel = (taken, total) => `${taken} of ${total}`;
+const dayRatio = (taken, total) => total ? taken + '/' + total : '—';
+const dayLabel = (day, taken, total) => `${dateLabel(day, formats.full)}, ${countLabel(taken, total)} doses taken`;
 
 function emptyCard(palette, title, showAdd = false) {
     return `<div class="card empty">${pill(palette, { shape: 'softgel', color: 'apricot' })}
@@ -71,7 +77,7 @@ function doseRow(palette, model, dose, canChange) {
     return `<button class="dose ${done ? 'done' : ''}" data-action="take" data-id="${dose.id}" aria-pressed="${done}" ${canChange ? '' : 'disabled'}>
         ${pill(palette, dose.look)}<span class="dose-copy"><strong><bdi>${esc(dose.name)}</bdi></strong>
         <span class="dose-details"><time>${formatTime(dose.time)}</time>${icon(dose.reminder ? 'bell' : 'off') }
-        <span>${done ? 'Taken' : canChange ? 'Mark as taken' : 'Scheduled'}</span></span>
+        <span class="dose-status">${doseStatus(done, canChange)}</span></span>
         ${dose.notes ? `<span class="mini dose-notes"><bdi>${esc(dose.notes)}</bdi></span>` : ''}</span>
         <span class="check">${icon('check')}</span></button>`;
 }
@@ -94,10 +100,10 @@ export function todayView(palette, state, syncStatus, today) {
     const taken = countTaken(doses, state);
     return head('Today', dateLabel(today, formats.full), add()) +
         `<section class="hero" aria-label="Today's progress"><div class="hero-meta">
-        <h2 class="hero-title">Today's doses</h2><p class="hero-count">${taken} of ${doses.length}</p>
+        <h2 class="hero-title">Today's doses</h2><p class="hero-count" data-dose-count>${countLabel(taken, doses.length)}</p>
         ${progress(taken, doses.length)}</div>${pill(palette, firstLook, 'hero-image')}</section>` +
-        (syncStatus.error ? `<p class="section notice">${esc(syncStatus.error)}</p>` : '') +
-        (doses.length ? doseList(palette, state, doses, true) : `<section class="section">${emptyCard(palette, 'No doses today', true)}</section>`);
+        `<p class="section notice" data-sync-notice ${syncStatus.error ? '' : 'hidden'}>${esc(syncStatus.error ?? '')}</p>
+        <div data-dose-list>${doses.length ? doseList(palette, state, doses, true) : `<section class="section">${emptyCard(palette, 'No doses today', true)}</section>`}</div>`;
 }
 
 export function weekView(palette, state, today, selected) {
@@ -110,9 +116,9 @@ export function weekView(palette, state, today, selected) {
         const list = localDoses(state, day);
         const taken = countTaken(list, state);
         return `<button class="week-day" data-action="choose-day" data-day="${day}" aria-pressed="${selected === day}"
-            aria-label="${dateLabel(day, formats.full)}, ${taken} of ${list.length} doses taken">
+            aria-label="${dayLabel(day, taken, list.length)}">
             <span class="day-letter">${weekdays[offset]}</span><span class="day-number">${+day.slice(-2)}</span>
-            <span class="ratio" dir="ltr">${list.length ? taken + '/' + list.length : '—'}</span>${progress(taken, list.length)}</button>`;
+            <span class="ratio" dir="ltr">${dayRatio(taken, list.length)}</span>${progress(taken, list.length)}</button>`;
     }).join('');
     return head('This week') +
         `<div class="week-head split"><button class="icon-button secondary" data-action="move-week" data-offset="-7" aria-label="Previous week">${icon('left')}</button>
@@ -120,8 +126,53 @@ export function weekView(palette, state, today, selected) {
         <button class="icon-button secondary" data-action="move-week" data-offset="7" aria-label="Next week">${icon('right')}</button></div>
         <div class="week-grid">${days}</div><div class="day-heading split">
         <h2>${selected === today ? 'Today' : dateLabel(selected, formats.full)}</h2>
-        ${doses.length ? `<span class="mini">${taken} of ${doses.length}</span>` : ''}</div>
-        ${doses.length ? doseList(palette, state, doses, selected <= today) : emptyCard(palette, 'No doses that day')}`;
+        <span class="mini" data-dose-count ${doses.length ? '' : 'hidden'}>${countLabel(taken, doses.length)}</span></div>
+        <div data-dose-list>${doses.length ? doseList(palette, state, doses, selected <= today) : emptyCard(palette, 'No doses that day')}</div>`;
+}
+
+function updateProgress(bar, taken, total) {
+    bar.classList.toggle('full', allTaken(taken, total));
+    bar.firstElementChild.style.width = progressWidth(taken, total);
+}
+
+export function updateDoseCheck(screen, palette, state, id, view, displayedDay) {
+    if (view !== 'today' && view !== 'week') return;
+    const day = id.slice(-10);
+    const doses = localDoses(state, day);
+    const taken = countTaken(doses, state);
+    const total = doses.length;
+    const weekTile = screen.querySelector(`.week-day[data-day="${day}"]`);
+    if (weekTile) {
+        weekTile.querySelector('.ratio').textContent = dayRatio(taken, total);
+        weekTile.setAttribute('aria-label', dayLabel(day, taken, total));
+        updateProgress(weekTile.querySelector('.progress'), taken, total);
+    }
+    if (day !== displayedDay) return;
+
+    const counter = screen.querySelector('[data-dose-count]');
+    counter.textContent = countLabel(taken, total);
+    counter.hidden = view === 'week' && total === 0;
+    if (view === 'today') updateProgress(screen.querySelector('.hero .progress'), taken, total);
+
+    const row = screen.querySelector(`.dose[data-id="${id}"]`);
+    if (!row) return;
+    if (doses.some(dose => dose.id === id)) {
+        const done = Boolean(state.records[id]?.taken);
+        row.classList.toggle('done', done);
+        row.setAttribute('aria-pressed', String(done));
+        row.querySelector('.dose-status').textContent = doseStatus(done, !row.disabled);
+    } else {
+        // A previously logged dose can disappear when cleared if its schedule was removed.
+        const group = row.parentElement;
+        row.remove();
+        if (!group.childElementCount) group.closest('section').remove();
+        if (!total) {
+            const today = view === 'today';
+            screen.querySelector('[data-dose-list]').innerHTML =
+                today ? `<section class="section">${emptyCard(palette, 'No doses today', true)}</section>` :
+                    emptyCard(palette, 'No doses that day');
+        }
+    }
 }
 
 function daysLabel(days) {
@@ -155,7 +206,7 @@ export function settingsView(state, status) {
         ${blocked ? '<p class="notice">Allow notifications for Pillon in your device settings to receive reminders.</p>' : ''}
         ${!state.setupKey && (!ios || installed) ? `<form id="connect-form" class="flow"><label class="field">One-time setup code
         <input class="setup-input" name="key" dir="ltr" type="password" required autocomplete="off" aria-describedby="setup-code-help" placeholder="Paste the setup code"></label>
-        <p class="mini" id="setup-code-help">Use the private code shared by the person who set up Pillon for you.</p>
+        <p class="mini" id="setup-code-help">Use the private 10-character code from the person who set up Pillon for you.</p>
         <button class="primary" type="submit">Connect</button></form>` : ''}
         ${state.setupKey && available && !blocked ? `<div class="cluster settings-actions">
         <button class="primary" data-action="enable">${state.subscription ? 'Reconnect' : 'Enable notifications'}</button>

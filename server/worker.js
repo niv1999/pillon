@@ -13,14 +13,18 @@ function json(value, status = 200) {
     return Response.json(value, { status, headers: { 'Cache-Control': 'no-store' } });
 }
 
-async function reminderProfile(request, env) {
+async function reminderProfile(request, env, connecting = false) {
     const auth = request.headers.get('Authorization') ?? '';
     if (!auth.startsWith('Bearer ') || auth.length > 200) return null;
     const enc = new TextEncoder();
     const digest = value => crypto.subtle.digest('SHA-256', enc.encode(value));
-    const input = await digest(auth.slice(7));
-    if (crypto.subtle.timingSafeEqual(input, await digest(env.PILLON_SETUP_KEY))) return 'pillon-owner';
-    if (env.PILLON_TEST_KEY && crypto.subtle.timingSafeEqual(input, await digest(env.PILLON_TEST_KEY))) return 'pillon-test';
+    const credential = auth.slice(7);
+    const shortCode = connecting && credential.length === 10;
+    const input = await digest(shortCode ? credential.toUpperCase() : credential);
+    const ownerKey = shortCode ? env.PILLON_SETUP_CODE : env.PILLON_SETUP_KEY;
+    const testKey = shortCode ? env.PILLON_TEST_CODE : env.PILLON_TEST_KEY;
+    if (ownerKey && crypto.subtle.timingSafeEqual(input, await digest(ownerKey))) return 'pillon-owner';
+    if (testKey && env.PILLON_TEST_KEY && crypto.subtle.timingSafeEqual(input, await digest(testKey))) return 'pillon-test';
     return null;
 }
 
@@ -205,8 +209,10 @@ export default {
         if (!env.PILLON_SETUP_KEY || !env.VAPID_PUBLIC_KEY || !env.VAPID_PRIVATE_KEY || !env.VAPID_SUBJECT) {
             return json({ error: 'Push has not been configured' }, 503);
         }
-        const profile = await reminderProfile(request, env);
+        const connecting = path === '/api/connect' && request.method === 'POST';
+        const profile = await reminderProfile(request, env, connecting);
         if (!profile) return json({ error: 'Invalid setup key' }, 401);
+        if (connecting) return json({ key: profile === 'pillon-owner' ? env.PILLON_SETUP_KEY : env.PILLON_TEST_KEY });
         if (path === '/api/config' && request.method === 'GET') return json({ publicKey: env.VAPID_PUBLIC_KEY });
         if ((path === '/api/schedule' && request.method === 'PUT') || (path === '/api/test' && request.method === 'POST')) {
             return env.REMINDERS.get(env.REMINDERS.idFromName(profile)).fetch(request);

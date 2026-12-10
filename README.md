@@ -11,7 +11,7 @@ Use Node.js 22 or later. Run `npm ci`, `npm run check`, then `npm run dev`. The 
 1. On a Cloudflare Workers Free account, generate a setup key and VAPID credentials with `npm run keys -- ../pillon-secrets.json https://pillon.pages.dev`. Keep the generated file private and outside the repository. An optional separate `PILLON_TEST_KEY` allows testing notifications without using the owner's schedule.
 2. Deploy the reminder Worker with `npm run deploy -- --secrets-file ../pillon-secrets.json`. Deploy the front end to the Pillon Cloudflare Pages project with `npm run deploy:pages`. Pillon's public address is [pillon.pages.dev](https://pillon.pages.dev/).
 3. On the iPhone, open that URL in Safari. Choose **Share → Add to Home Screen**, then open Pillon from its new icon.
-4. In **Settings**, paste the value of `PILLON_SETUP_KEY` and tap **Connect**. Tap **Enable notifications**, allow alerts, then tap **Send a test notification** to check the full path on the phone.
+4. In **Settings**, paste the 10-character `PILLON_SETUP_CODE` and tap **Connect**. Use `PILLON_TEST_CODE` on a separate test phone. Tap **Enable notifications**, allow alerts, then tap **Send a test notification** to check the full path on the phone.
 
 Tapping a reminder opens the specific dose in Pillon, where **Taken** and **Snooze** are available. iPhone web notifications require installation on the Home Screen, and receipt depends on iOS notification settings and an internet connection. A dose status changed offline is queued for sync when the app reconnects, so a notification already sent before the update can still appear.
 

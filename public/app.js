@@ -1,6 +1,6 @@
 import { activeVersion, atLocalTime, dayKey, localDoses, prune, reminderPayload, shiftDay, timeZoneNow, weekday } from './schedule.js';
 import { readState, updateState } from './storage.js';
-import { appearanceControls, esc, firstLook, formatTime, icon, medicationsView, pill, settingsView, tabs, todayView, weekdays, weekView } from './views.js';
+import { appearanceControls, esc, firstLook, formatTime, icon, medicationsView, pill, settingsView, tabs, todayView, updateDoseCheck, weekdays, weekView } from './views.js';
 
 const main = document.querySelector('#screen');
 const nav = document.querySelector('#tabbar');
@@ -19,7 +19,6 @@ let selectedDay = dayKey();
 let shownDay = selectedDay;
 let activeReminder;
 let draft;
-let lastUndo;
 let toastTimer;
 let synchronization = Promise.resolve();
 let registration;
@@ -47,9 +46,9 @@ function render() {
     shownDay = today;
 }
 
-function toastText(text, canUndo = false) {
+function toastText(text) {
     clearTimeout(toastTimer);
-    toast.innerHTML = `<span>${esc(text)}</span>${canUndo ? '<button class="text-button" data-action="undo">Undo</button>' : ''}`;
+    toast.textContent = text;
     toast.hidden = false;
     toastTimer = setTimeout(() => { toast.hidden = true; }, 6200);
 }
@@ -75,14 +74,19 @@ function sync() {
         } catch {
             syncStatus.error = statuses.backend;
         }
-        if (view === 'settings' || view === 'today') render();
+        if (view === 'settings') render();
+        const notice = main.querySelector('[data-sync-notice]');
+        if (notice) {
+            notice.textContent = syncStatus.error ?? '';
+            notice.hidden = !syncStatus.error;
+        }
     });
     return synchronization;
 }
 
-async function change(update) {
+async function change(update, updateView = render) {
     state = await updateState(update);
-    render();
+    updateView();
     void sync();
     return state;
 }
@@ -92,28 +96,22 @@ function findDose(id, snapshot = state) {
     return localDoses(snapshot, id.slice(-10)).find(dose => dose.id === id);
 }
 
-async function take(id, undoAt) {
-    let previous;
-    let taken;
+async function take(id) {
     let didChange = false;
     await change(snapshot => {
         const dose = findDose(id, snapshot);
         if (!dose || dose.day > dayKey()) return false;
-        previous = snapshot.records[id];
-        if (undoAt != null && previous?.taken !== undoAt) return false;
-        taken = previous?.taken ? null : Date.now();
+        const previous = snapshot.records[id];
+        const taken = previous?.taken ? null : Date.now();
         if (taken || previous?.snooze) snapshot.records[id] = { dose, taken, snooze: previous?.snooze ?? null };
         else delete snapshot.records[id];
         didChange = true;
+    }, () => {
+        if (!didChange) return;
+        if (shownDay !== dayKey()) render();
+        else updateDoseCheck(main, palette, state, id, view, view === 'week' ? selectedDay : shownDay);
     });
     if (!didChange) return;
-    if (taken) {
-        lastUndo = { id, taken };
-        toastText('Marked as taken', true);
-    } else {
-        lastUndo = null;
-        toastText('Marked as not taken');
-    }
     if (reminderDialog.open) reminderDialog.close();
 }
 
@@ -144,8 +142,10 @@ function openReminder(id) {
         if (id) toastText('This dose is no longer on your schedule');
         return;
     }
-    view = 'today';
-    render();
+    if (view !== 'today' || shownDay !== dayKey()) {
+        view = 'today';
+        render();
+    }
     activeReminder = dose.id;
     const taken = state.records[id]?.taken;
     const canSnooze = active().some(({ version }) => version.slots.some(slot => slot.id === dose.slotId && slot.reminder));
@@ -295,13 +295,14 @@ function editAction(button) {
 
 async function connect(form) {
     const key = String(new FormData(form).get('key')).trim();
+    let connected;
     try {
-        await api('config', { key });
+        connected = await api('connect', { key, method: 'POST' });
     } catch {
         toastText('Couldn’t connect. Check the setup code and your internet connection.');
         return;
     }
-    await change(snapshot => { snapshot.setupKey = key; });
+    await change(snapshot => { snapshot.setupKey = connected.key; });
     toastText('Connected. You can now enable notifications.');
 }
 
@@ -352,7 +353,6 @@ document.addEventListener('click', event => {
         case 'new': openEditor(); break;
         case 'edit': openEditor(id); break;
         case 'take': void take(id).catch(() => toastText(statuses.storage)); break;
-        case 'undo': if (lastUndo) void take(lastUndo.id, lastUndo.taken).catch(() => toastText(statuses.storage)); break;
         case 'choose-day': selectedDay = day; render(); break;
         case 'move-week': selectedDay = shiftDay(selectedDay, +offset); render(); break;
         case 'close-reminder': reminderDialog.close(); break;
@@ -397,7 +397,13 @@ if ('serviceWorker' in navigator) {
 window.addEventListener('online', () => void sync());
 document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && state) {
-        void readState().then(snapshot => { state = snapshot; render(); consumeRoute(); void sync(); });
+        void readState().then(snapshot => {
+            const changed = snapshot.revision !== state.revision || shownDay !== dayKey();
+            state = snapshot;
+            if (changed) render();
+            consumeRoute();
+            void sync();
+        });
     }
 });
 setInterval(() => { if (shownDay !== dayKey()) render(); }, 30_000);

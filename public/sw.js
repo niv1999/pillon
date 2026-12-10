@@ -1,7 +1,7 @@
 import { localDoses } from './schedule.js';
 import { readState } from './storage.js';
 
-const cacheName = 'pillon-shell-v7';
+const cacheName = 'pillon-shell-v8';
 const shell = [
     './', './pillon.css', './app.js', './views.js', './schedule.js', './storage.js', './manifest.webmanifest',
     './assets/icons/icon-180.png?v=2', './assets/icons/icon-192.png?v=2', './assets/icons/icon-512.png?v=2', './assets/icons/brand-mark.png?v=2',
@@ -32,6 +32,10 @@ self.addEventListener('fetch', event => {
     const url = new URL(request.url);
     if (request.method !== 'GET' || url.origin !== root.origin || url.pathname.startsWith('/api/')) return;
     event.respondWith((async () => {
+        if (request.destination === 'image' && url.pathname.startsWith('/assets/')) {
+            const cache = await caches.open(cacheName);
+            return await cache.match(request) ?? fetch(request);
+        }
         try {
             return await fetch(request);
         } catch {

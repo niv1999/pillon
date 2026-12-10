@@ -160,7 +160,6 @@ dialog::backdrop { background: #33263470; }
 .reminder-form .pill { width: 110px; height: 110px; }
 .reminder-form .cluster { justify-content: center; }
 .toast { z-index: 3; position: fixed; inset-inline: 12px; inset-block-end: calc(73px + env(safe-area-inset-bottom)); margin-inline: auto; max-width: 480px; padding: 9px 13px; background: var(--ink); color: white; border-radius: 13px; display: flex; align-items: center; gap: 8px; justify-content: space-between; box-shadow: var(--shadow); }
-.toast button { color: white; }
 
 @media (min-width: 680px) {
     .app { border-inline: 1px solid #eadbdd; }
