@@ -4,6 +4,7 @@ import { upcoming } from '../public/schedule.js';
 
 const grace = 5 * 60_000;
 const retention = 3 * 86_400_000;
+const applePushSpacing = 2_000;
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const occurrence = /^[0-9a-f-]{36}\.\d{4}-\d{2}-\d{2}$/i;
 const clock = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
@@ -101,6 +102,13 @@ function eligible(schedule, delivered, now) {
         .filter(item => item.fire >= schedule.updatedAt || carry.has(item.delivery));
 }
 
+function nextApplePushAt(schedule, delivered) {
+    if (!new URL(schedule.subscription.endpoint).hostname.endsWith('.push.apple.com')) return 0;
+    // Overlapping WebKit push events can replace the same proposed notification.
+    const lastDelivery = Object.values(delivered).reduce((latest, time) => Math.max(latest, time), 0);
+    return lastDelivery + applePushSpacing;
+}
+
 export class DeviceReminders extends DurableObject {
     async fetch(request) {
         const url = new URL(request.url);
@@ -146,7 +154,8 @@ export class DeviceReminders extends DurableObject {
     async arm(schedule, delivered, now, retryAt = null) {
         const pending = eligible(schedule, delivered, now)[0];
         if (pending) {
-            await this.ctx.storage.setAlarm(pending.fire <= now && retryAt ? retryAt : Math.max(pending.fire, now + 100));
+            const backoff = pending.fire <= now ? retryAt ?? 0 : 0;
+            await this.ctx.storage.setAlarm(Math.max(pending.fire, now + 100, backoff, nextApplePushAt(schedule, delivered)));
             return pending.fire;
         }
         await this.ctx.storage.deleteAlarm();
@@ -162,7 +171,9 @@ export class DeviceReminders extends DurableObject {
 
         for (const item of eligible(snapshot, sent, started).filter(candidate => candidate.fire <= started)) {
             const latest = await this.ctx.storage.get('schedule');
-            if (!eligible(latest, sent, Date.now()).some(candidate => candidate.delivery === item.delivery)) continue;
+            const now = Date.now();
+            if (!eligible(latest, sent, now).some(candidate => candidate.delivery === item.delivery)) continue;
+            if (now < nextApplePushAt(latest, sent)) break;
             let result;
             try {
                 result = await sendPush(this.env, latest, item);
